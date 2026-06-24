@@ -1,0 +1,246 @@
+/**
+ * Tests for the live Game page (`/game/:id`).
+ *
+ * The board, the game socket, the REST client, and auth are all mocked so the
+ * page can be exercised in isolation: we assert it renders the board from a
+ * snapshot, wires moves and the resign/draw/rematch controls to `submit`/the
+ * rematch senders, ticks the clocks, navigates on a rematch acceptance, and
+ * prompts to connect when logged out.
+ */
+import { act, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { SnapshotMessage } from '../ws/protocol'
+import type { UseGameSocket } from '../ws/useGameSocket'
+import { renderWithProviders } from '../test/render'
+
+// --- Mocks ------------------------------------------------------------------
+
+const navigate = vi.fn()
+vi.mock('react-router-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router-dom')>()
+  return {
+    ...actual,
+    useParams: () => ({ id: 'game-1' }),
+    useNavigate: () => navigate,
+  }
+})
+
+vi.mock('../api/client', () => ({
+  getGame: vi.fn(),
+  getGameMoves: vi.fn(),
+}))
+
+const authState = { session: { token: 'tok', userId: 'u1', address: '0xabc' } as unknown }
+vi.mock('../auth', () => ({
+  useAuth: () => authState,
+}))
+
+// The Board is mocked to a thin stand-in exposing the props we care about.
+vi.mock('../components/Board', () => ({
+  Board: ({
+    fen,
+    orientation,
+    interactive,
+    onMove,
+  }: {
+    fen: string
+    orientation: string
+    interactive: boolean
+    onMove: (uci: string) => void
+  }) => (
+    <div
+      data-testid="mock-board"
+      data-fen={fen}
+      data-orientation={orientation}
+      data-interactive={String(interactive)}
+    >
+      <button type="button" data-testid="play-e2e4" onClick={() => onMove('e2e4')}>
+        play
+      </button>
+    </div>
+  ),
+}))
+
+const socket: UseGameSocket = {
+  snapshot: null,
+  lastUpdate: null,
+  lastReplay: null,
+  lastError: null,
+  rematchAccepted: null,
+  state: 'open',
+  submit: vi.fn(),
+  chat: vi.fn(),
+  rematchOffer: vi.fn(),
+  rematchAccept: vi.fn(),
+  rematchDecline: vi.fn(),
+}
+vi.mock('../ws/useGameSocket', () => ({
+  useGameSocket: () => socket,
+}))
+
+import * as client from '../api/client'
+import Game from './Game'
+
+const mockedClient = vi.mocked(client)
+
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+function snapshot(over: Partial<SnapshotMessage> = {}): SnapshotMessage {
+  return {
+    type: 'snapshot' as const,
+    protocol_version: 3,
+    view: {
+      fen: START_FEN,
+      side_to_move: 'white',
+      legal_moves_uci: ['e2e4', 'd2d4'],
+      status: 'ongoing',
+      check: false,
+      draw_offer: null,
+    },
+    status: 'ongoing' as const,
+    your_color: 'white' as const,
+    clock: { white_ms: 60_000, black_ms: 45_000 },
+    ply: 0,
+    side_to_move: 'white' as const,
+    ...over,
+  }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  authState.session = { token: 'tok', userId: 'u1', address: '0xabc' }
+  socket.snapshot = snapshot()
+  socket.lastUpdate = null
+  socket.rematchAccepted = null
+  socket.state = 'open'
+  mockedClient.getGame.mockResolvedValue({
+    id: 'game-1',
+    variant_id: 'standard',
+    white: 'u1',
+    black: 'u2',
+    lifecycle: 'active',
+    time_control: { type: 'real_time', initial_secs: 60, increment_secs: 0 },
+    rated: true,
+    created_at: '2024-01-01T00:00:00Z',
+  })
+  mockedClient.getGameMoves.mockResolvedValue({ game_id: 'game-1', moves: [] })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('Game page', () => {
+  it('renders the board from the snapshot view, oriented to your color', () => {
+    renderWithProviders(<Game />)
+    const board = screen.getByTestId('mock-board')
+    expect(board).toHaveAttribute('data-fen', START_FEN)
+    expect(board).toHaveAttribute('data-orientation', 'white')
+    // White to move and you are white → interactive.
+    expect(board).toHaveAttribute('data-interactive', 'true')
+  })
+
+  it('is not interactive when it is not your turn', () => {
+    socket.snapshot = snapshot({
+      side_to_move: 'black',
+      view: { ...(snapshot().view as object), side_to_move: 'black' },
+    })
+    renderWithProviders(<Game />)
+    expect(screen.getByTestId('mock-board')).toHaveAttribute('data-interactive', 'false')
+  })
+
+  it('submits a move action when the board reports a move', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Game />)
+    await user.click(screen.getByTestId('play-e2e4'))
+    expect(socket.submit).toHaveBeenCalledWith({ type: 'move', uci: 'e2e4' })
+  })
+
+  it('renders both clocks from the snapshot', () => {
+    renderWithProviders(<Game />)
+    expect(screen.getByTestId('clock-white')).toHaveTextContent('1:00')
+    expect(screen.getByTestId('clock-black')).toHaveTextContent('0:45')
+  })
+
+  it('ticks the clock for the side to move', () => {
+    vi.useFakeTimers()
+    renderWithProviders(<Game />)
+    expect(screen.getByTestId('clock-white')).toHaveTextContent('1:00')
+    act(() => {
+      vi.advanceTimersByTime(2_000)
+    })
+    // White (side to move) counts down; black stays put.
+    expect(screen.getByTestId('clock-white')).toHaveTextContent('0:58')
+    expect(screen.getByTestId('clock-black')).toHaveTextContent('0:45')
+  })
+
+  it('resign and draw controls submit the right actions', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Game />)
+    await user.click(screen.getByTestId('btn-resign'))
+    expect(socket.submit).toHaveBeenCalledWith({ type: 'resign' })
+    await user.click(screen.getByTestId('btn-offer-draw'))
+    expect(socket.submit).toHaveBeenCalledWith({ type: 'offer_draw' })
+  })
+
+  it('shows accept/decline draw when the opponent has offered a draw', async () => {
+    const user = userEvent.setup()
+    socket.snapshot = snapshot({ view: { ...(snapshot().view as object), draw_offer: 'black' } })
+    renderWithProviders(<Game />)
+    await user.click(screen.getByTestId('btn-accept-draw'))
+    expect(socket.submit).toHaveBeenCalledWith({ type: 'accept_draw' })
+    await user.click(screen.getByTestId('btn-decline-draw'))
+    expect(socket.submit).toHaveBeenCalledWith({ type: 'decline_draw' })
+  })
+
+  it('shows the result and a rematch offer button when finished', async () => {
+    const user = userEvent.setup()
+    socket.snapshot = snapshot({
+      status: { finished: { winner: 'white', reason: 'checkmate' } },
+      side_to_move: undefined,
+    })
+    renderWithProviders(<Game />)
+    expect(screen.getByTestId('game-status')).toHaveTextContent('White wins')
+    await user.click(screen.getByTestId('btn-rematch'))
+    expect(socket.rematchOffer).toHaveBeenCalledTimes(1)
+  })
+
+  it('navigates to the new game when a rematch is accepted', async () => {
+    socket.rematchAccepted = { type: 'rematch_accepted', game_id: 'game-2' }
+    renderWithProviders(<Game />)
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/game/game-2'))
+  })
+
+  it('sends chat and echoes the sent line', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Game />)
+    await user.type(screen.getByTestId('chat-input'), 'gg')
+    await user.click(screen.getByTestId('chat-send'))
+    expect(socket.chat).toHaveBeenCalledWith('gg')
+    expect(screen.getByTestId('game-chat-log')).toHaveTextContent('gg')
+  })
+
+  it('renders moves from getGameMoves', async () => {
+    mockedClient.getGameMoves.mockResolvedValue({
+      game_id: 'game-1',
+      moves: [
+        {
+          ply: 0,
+          player: 'white',
+          action: { type: 'move', uci: 'e2e4' },
+          created_at: '2024-01-01T00:00:00Z',
+        },
+      ],
+    })
+    renderWithProviders(<Game />)
+    await waitFor(() => expect(screen.getByTestId('game-moves')).toHaveTextContent('e2e4'))
+  })
+
+  it('prompts to connect when logged out', () => {
+    authState.session = null
+    renderWithProviders(<Game />)
+    expect(screen.getByTestId('game-connect-prompt')).toBeInTheDocument()
+    expect(screen.queryByTestId('mock-board')).not.toBeInTheDocument()
+  })
+})
