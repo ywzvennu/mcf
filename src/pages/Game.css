@@ -1,0 +1,178 @@
+.game {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .game {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.game__board-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.game__board {
+  width: 100%;
+  max-width: 32rem;
+}
+
+.game__side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.game__panel {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+}
+
+.game__panel h2 {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  color: var(--text-h);
+}
+
+/* Players + clocks */
+.game__player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.game__player--active {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.game__player-name {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.game__clock {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.game__clock--low {
+  color: #d23b3b;
+}
+
+/* Status line */
+.game__status {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.game__conn {
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.game__conn--open {
+  color: #2f9e44;
+}
+
+/* Controls */
+.game__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.game__controls button {
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  cursor: pointer;
+}
+
+.game__controls button:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.game__controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Move list */
+.game__moves {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 1fr;
+  gap: 0.15rem 0.5rem;
+  max-height: 16rem;
+  overflow-y: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+
+.game__moves-num {
+  color: var(--text);
+}
+
+/* Chat */
+.game__chat-log {
+  list-style: none;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  max-height: 12rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.game__chat-form {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.game__chat-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.game__chat-form button {
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  cursor: pointer;
+}
+
+.game__connect {
+  text-align: center;
+  padding: 2rem;
+}
