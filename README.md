@@ -1,32 +1,60 @@
-# React + TypeScript + Vite
+# MCF — Modular Chess Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+MCF is a TypeScript web client for the [MCS](https://github.com/ywzvennu/mcs) chess server. It provides the browser-side interface for connecting to, viewing, and playing chess games managed by MCS.
 
-Currently, two official plugins are available:
+> Most features are actively in development. The current codebase is a scaffold; gameplay UI is not yet complete.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Stack
 
-## React Compiler
+| Tool                                                  | Role                   |
+| ----------------------------------------------------- | ---------------------- |
+| [Vite](https://vite.dev/)                             | Dev server and bundler |
+| [React 19](https://react.dev/)                        | UI framework           |
+| [TypeScript](https://www.typescriptlang.org/)         | Language               |
+| [oxlint](https://oxc.rs/docs/guide/usage/linter.html) | Linter                 |
+| [Prettier](https://prettier.io/)                      | Formatter              |
+| [Vitest](https://vitest.dev/)                         | Test runner            |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Prerequisites
 
-## Expanding the Oxlint configuration
+- Node.js >= 20 (see `.nvmrc`)
+- A running MCS server (see [MCS repo](https://github.com/ywzvennu/mcs))
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## Development
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci           # install dependencies
+npm run dev      # start the dev server at http://localhost:5173
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Commands
+
+| Command                | Description                                          |
+| ---------------------- | ---------------------------------------------------- |
+| `npm run dev`          | Start Vite dev server with hot module reload         |
+| `npm run build`        | Type-check and produce a production build in `dist/` |
+| `npm run preview`      | Serve the production build locally                   |
+| `npm run lint`         | Run oxlint                                           |
+| `npm run typecheck`    | Run the TypeScript compiler check                    |
+| `npm test`             | Run the Vitest test suite                            |
+| `npm run format`       | Format all files with Prettier                       |
+| `npm run format:check` | Check formatting without writing                     |
+
+## Pointing at a server
+
+MCF reads the server base URL from an environment variable:
+
+```
+VITE_API_BASE_URL=http://127.0.0.1:8080
+```
+
+Copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL` to the address of your MCS instance. The WebSocket connection URL is derived from the same base.
+
+## License
+
+Licensed under either of
+
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+
+at your option.
