@@ -1,0 +1,13 @@
+.placeholder {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+
+.placeholder h1 {
+  margin-bottom: 0.5rem;
+}
+
+.placeholder__detail {
+  color: var(--text-h);
+  margin-bottom: 0.5rem;
+}

@@ -1,20 +1,12 @@
-import { apiBaseUrl } from './config'
-import './App.css'
+import { AppRoutes } from './routes'
 
 /**
- * Application shell. Feature pages (login, lobby, game board, challenges, …) are
- * built out in follow-up work; this is the seed shell the rest hangs off.
+ * Application shell. Renders the central route table ({@link AppRoutes}); the
+ * router itself is mounted in `main.tsx` alongside the wallet/query/auth
+ * providers.
  */
 function App() {
-  return (
-    <main className="app">
-      <h1>MCF</h1>
-      <p className="tagline">Modular Chess Frontend — web client for the MCS server.</p>
-      <p className="server">
-        API server: <code>{apiBaseUrl}</code>
-      </p>
-    </main>
-  )
+  return <AppRoutes />
 }
 
 export default App

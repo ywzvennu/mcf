@@ -1,0 +1,46 @@
+.leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.leaderboard__select {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-weight: 500;
+  color: var(--text-h);
+  max-width: 18rem;
+}
+
+.leaderboard__select select {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.leaderboard__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.leaderboard__table th,
+.leaderboard__table td {
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.leaderboard__table th {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.leaderboard__table td:first-child,
+.leaderboard__table th:first-child {
+  width: 3rem;
+}

@@ -25,6 +25,7 @@
     "react": "^19.2.7",
     "react-chessboard": "^5.10.0",
     "react-dom": "^19.2.7",
+    "react-router-dom": "^7.18.0",
     "viem": "^2.53.1",
     "wagmi": "^3.6.20"
   },
