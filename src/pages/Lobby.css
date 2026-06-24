@@ -1,0 +1,161 @@
+/* Lobby page styles */
+
+.lobby {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.lobby h1 {
+  margin-bottom: 0;
+}
+
+/* ---- Create-seek form ---- */
+
+.lobby__create {
+  background: var(--bg-card, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.5rem;
+  max-width: 28rem;
+}
+
+.lobby__create h2 {
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+  font-size: 1.1rem;
+}
+
+.lobby__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.lobby__field label {
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--text-h);
+}
+
+.lobby__field select,
+.lobby__field input[type='checkbox'] {
+  font: inherit;
+}
+
+.lobby__field select {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.lobby__check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-direction: row;
+}
+
+.lobby__create-btn {
+  margin-top: 0.5rem;
+  padding: 0.55rem 1.1rem;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lobby__create-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.lobby__msg {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.lobby__msg--error {
+  color: var(--error, #c0392b);
+}
+
+.lobby__msg--info {
+  color: var(--text);
+}
+
+.lobby__login-prompt {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+/* ---- Open seeks list ---- */
+
+.lobby__seeks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lobby__seeks h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.1rem;
+}
+
+.lobby__seeks-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.lobby__seeks-table th,
+.lobby__seeks-table td {
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.lobby__seeks-table th {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.lobby__seeks-table td:last-child {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.lobby__btn {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.lobby__btn:hover {
+  background: var(--accent-bg);
+}
+
+.lobby__btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.lobby__btn--accept {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.lobby__btn--accept:hover:not(:disabled) {
+  opacity: 0.85;
+}
