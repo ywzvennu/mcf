@@ -1,0 +1,1799 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Modular Chess Server API",
+    "description": "HTTP API for the Modular Chess Server (MCS): SIWE authentication, matchmaking seeks, direct challenges, games, move history/PGN, leaderboards, profiles and ratings.\n\nErrors are returned as RFC 9457 `application/problem+json` (see the `ProblemDetails` schema).\n\nThe live-game WebSocket (`GET /ws/game/{id}`) is a bidirectional protocol rather than a REST resource and is therefore documented separately, not as an OpenAPI path.",
+    "contact": { "name": "MCS contributors" },
+    "license": { "name": "MIT OR Apache-2.0" },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/auth/logout": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "`POST /auth/logout` — revoke the caller's current session token.",
+        "operationId": "logout_doc",
+        "responses": {
+          "204": { "description": "The token was revoked (idempotent)." },
+          "401": {
+            "description": "Missing or invalid bearer token.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/auth/nonce": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "`GET /auth/nonce` — issue a single-use SIWE challenge.",
+        "operationId": "nonce_doc",
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "description": "The address to authenticate (0x-prefixed, 40 hex).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The canonical SIWE message and its structured fields.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/NonceResponse" } }
+            }
+          },
+          "422": {
+            "description": "Malformed address.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "`POST /auth/verify` — verify a signed challenge and mint a session token.",
+        "operationId": "verify_doc",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/VerifyRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Authentication succeeded; a session JWT is returned.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/VerifyResponse" } }
+            }
+          },
+          "400": {
+            "description": "Signature is not valid hex.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "401": {
+            "description": "Signature/nonce verification failed.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    },
+    "/challenges": {
+      "get": {
+        "tags": ["challenges"],
+        "summary": "`GET /challenges` — list the caller's pending incoming and outgoing\nchallenges.",
+        "operationId": "list_challenges_doc",
+        "responses": {
+          "200": {
+            "description": "The caller's pending challenges, split by direction.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChallengeListResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      },
+      "post": {
+        "tags": ["challenges"],
+        "summary": "`POST /challenges` — invite a specific opponent to a game.",
+        "operationId": "create_challenge_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateChallengeRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Challenge created.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ChallengeDto" } }
+            }
+          },
+          "400": {
+            "description": "You cannot challenge yourself.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "422": {
+            "description": "Malformed opponent address.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/challenges/{id}": {
+      "delete": {
+        "tags": ["challenges"],
+        "summary": "`DELETE /challenges/{id}` — cancel a pending challenge.",
+        "operationId": "cancel_challenge_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The challenge id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The challenge was cancelled.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ChallengeDto" } }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "403": {
+            "description": "Only the challenger may cancel.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "404": {
+            "description": "No such challenge.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "409": {
+            "description": "The challenge is not pending.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/challenges/{id}/accept": {
+      "post": {
+        "tags": ["challenges"],
+        "summary": "`POST /challenges/{id}/accept` — accept a challenge and create the game.",
+        "operationId": "accept_challenge_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The challenge id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The challenge was accepted; the created game is returned.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GameDto" } }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "403": {
+            "description": "Only the challenged player may accept.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "404": {
+            "description": "No such challenge.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "409": {
+            "description": "The challenge is not pending.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/challenges/{id}/decline": {
+      "post": {
+        "tags": ["challenges"],
+        "summary": "`POST /challenges/{id}/decline` — decline a pending challenge.",
+        "operationId": "decline_challenge_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The challenge id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The challenge was declined.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ChallengeDto" } }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "403": {
+            "description": "Only the challenged player may decline.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "404": {
+            "description": "No such challenge.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "409": {
+            "description": "The challenge is not pending.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/games": {
+      "get": {
+        "tags": ["games"],
+        "summary": "`GET /games` — list the most recently created games (public).",
+        "operationId": "list_games_doc",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Max games to return (clamped to 100; default 20).",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "minimum": 0 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recent games, newest first.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GameListResponse" } }
+            }
+          }
+        }
+      }
+    },
+    "/games/{id}": {
+      "get": {
+        "tags": ["games"],
+        "summary": "`GET /games/{id}` — fetch a single game record by id (public).",
+        "operationId": "get_game_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Game id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The game, with both players' current ratings.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GameDto" } }
+            }
+          },
+          "404": {
+            "description": "No such game.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "422": {
+            "description": "Malformed game id.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    },
+    "/games/{id}/moves": {
+      "get": {
+        "tags": ["games"],
+        "summary": "`GET /games/{id}/moves` — full action log ordered by ply (public).",
+        "operationId": "get_moves_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Game id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The full ordered action log.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/MovesResponse" } }
+            }
+          },
+          "404": {
+            "description": "No such game.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    },
+    "/games/{id}/pgn": {
+      "get": {
+        "tags": ["games"],
+        "summary": "`GET /games/{id}/pgn` — PGN export for board-style variants (public).",
+        "operationId": "get_pgn_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Game id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PGN document.",
+            "content": { "text/plain": { "schema": { "type": "string" } } }
+          },
+          "404": {
+            "description": "No such game.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "409": {
+            "description": "Variant has non-move actions; no PGN representation.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    },
+    "/games/{id}/rematch": {
+      "post": {
+        "tags": ["challenges"],
+        "summary": "`POST /games/{id}/rematch` — offer a rematch from a finished game.",
+        "operationId": "rematch_game_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id (UUID) of the finished game to rematch.",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A pre-filled rematch challenge was created.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ChallengeDto" } }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "403": {
+            "description": "The caller was not a player in that game.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "404": {
+            "description": "No such game.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "409": {
+            "description": "The game has not yet finished.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["ops"],
+        "summary": "`GET /health` — liveness probe (documentation only; routed by `mcs-server`).",
+        "operationId": "health_doc",
+        "responses": {
+          "200": {
+            "description": "The process is up and serving.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/HealthDoc" } }
+            }
+          }
+        }
+      }
+    },
+    "/leaderboard": {
+      "get": {
+        "tags": ["leaderboard"],
+        "summary": "`GET /leaderboard` — top-rated players for a variant (public).",
+        "operationId": "leaderboard_doc",
+        "parameters": [
+          {
+            "name": "variant",
+            "in": "query",
+            "description": "The variant to rank (e.g. \"standard\"). Required.",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Max entries (clamped to 200; default 20).",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "minimum": 0 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranked players, highest-rated first.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LeaderboardResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": ["ops"],
+        "summary": "`GET /metrics` — Prometheus exposition (documentation only; routed by\n`mcs-server`).",
+        "operationId": "metrics_doc",
+        "responses": {
+          "200": {
+            "description": "Prometheus exposition text (`text/plain; version=0.0.4`).",
+            "content": { "text/plain": { "schema": { "type": "string" } } }
+          }
+        }
+      }
+    },
+    "/profile": {
+      "get": {
+        "tags": ["profile"],
+        "summary": "`GET /profile` — the authenticated caller's own profile.",
+        "operationId": "my_profile_doc",
+        "responses": {
+          "200": {
+            "description": "The caller's profile.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProfileDto" } }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      },
+      "put": {
+        "tags": ["profile"],
+        "summary": "`PUT /profile` — set or change the caller's username.",
+        "operationId": "update_profile_doc",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateProfileRequest" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The updated profile.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProfileDto" } }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "409": {
+            "description": "Username already taken (case-insensitive).",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "422": {
+            "description": "Username fails length/charset validation.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": ["ops"],
+        "summary": "`GET /ready` — readiness probe (200 when DB and cluster reachable, else 503).",
+        "operationId": "ready_doc",
+        "responses": {
+          "200": {
+            "description": "All dependencies healthy.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ReadyDoc" } }
+            }
+          },
+          "503": {
+            "description": "A dependency is unreachable.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/NotReadyDoc" } }
+            }
+          }
+        }
+      }
+    },
+    "/seeks": {
+      "get": {
+        "tags": ["seeks"],
+        "summary": "`GET /seeks` — browse the open-seek lobby (public).",
+        "operationId": "list_seeks_doc",
+        "responses": {
+          "200": {
+            "description": "The open-seek lobby.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/SeekListResponse" } }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["seeks"],
+        "summary": "`POST /seeks` — post a seek; queue it or pair it into a game.",
+        "operationId": "create_seek_doc",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CreateSeekRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Seek queued, or paired into a new game.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CreateSeekResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "402": { "description": "Payment required (only when the x402 gate is enabled)." },
+          "422": {
+            "description": "Invalid time control or colour preference.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "429": {
+            "description": "Rate limited.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/seeks/{id}": {
+      "delete": {
+        "tags": ["seeks"],
+        "summary": "`DELETE /seeks/{id}` — cancel one of the caller's own open seeks.",
+        "operationId": "cancel_seek_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Seek id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The seek was cancelled.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CancelSeekResponse" }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "403": {
+            "description": "Only the creator may cancel.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "404": {
+            "description": "No such open seek.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/seeks/{id}/accept": {
+      "post": {
+        "tags": ["seeks"],
+        "summary": "`POST /seeks/{id}/accept` — join an open seek directly, creating the game.",
+        "operationId": "accept_seek_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Seek id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The created game.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/GameDto" } }
+            }
+          },
+          "400": {
+            "description": "Cannot accept your own seek.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "404": {
+            "description": "No such open seek.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          },
+          "409": {
+            "description": "The seek has already been taken.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        },
+        "security": [{ "bearerAuth": [] }]
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "tags": ["profile"],
+        "summary": "`GET /users/{id}` — a user's public profile.",
+        "operationId": "get_profile_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "User id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user's public profile.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProfileDto" } }
+            }
+          },
+          "404": {
+            "description": "No such user.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}/rating-history": {
+      "get": {
+        "tags": ["profile"],
+        "summary": "`GET /users/{id}/rating-history` — a user's rating trail for a variant.",
+        "operationId": "get_user_rating_history_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "User id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "variant",
+            "in": "query",
+            "description": "The variant to report (e.g. \"standard\"). Required.",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Max snapshots (clamped to 200; default 50).",
+            "required": false,
+            "schema": { "type": "integer", "format": "int32", "minimum": 0 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rating snapshots, most-recent-first.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RatingHistoryResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "No such user.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}/ratings": {
+      "get": {
+        "tags": ["profile"],
+        "summary": "`GET /users/{id}/ratings` — a user's per-variant ratings.",
+        "operationId": "get_user_ratings_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "User id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One rating per variant the user has played.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserRatingsResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "No such user.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}/status": {
+      "get": {
+        "tags": ["profile"],
+        "summary": "`GET /users/{id}/status` — a user's real-time presence status.",
+        "operationId": "get_user_status_doc",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "User id (UUID).",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Online flag and last-seen timestamp.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserStatusResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "No such user.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } }
+            }
+          }
+        }
+      }
+    },
+    "/variants": {
+      "get": {
+        "tags": ["variants"],
+        "summary": "`GET /variants` — list every registered game variant.",
+        "operationId": "list_variants_doc",
+        "responses": {
+          "200": {
+            "description": "All registered variants, sorted by id.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VariantListResponse" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Action": {
+        "type": "object",
+        "description": "Mirror of a recorded action payload ([`mcs_core::Action`]).\n\nThe action is a type-erased, variant-defined JSON object (e.g.\n`{ \"type\": \"move\", \"uci\": \"e2e4\" }` for board variants, or a `sense`\naction for RBC), so it is documented as a free-form object."
+      },
+      "CancelSeekResponse": {
+        "type": "object",
+        "description": "Response body for a successful `DELETE /seeks/{id}`.",
+        "required": ["cancelled"],
+        "properties": {
+          "cancelled": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The id of the seek that was cancelled."
+          }
+        }
+      },
+      "ChallengeDto": {
+        "type": "object",
+        "description": "The public, serialized view of a [`Challenge`].\n\nA thin, explicit projection of the domain [`Challenge`] so the HTTP contract\ndoes not silently drift when the domain type changes.",
+        "required": [
+          "id",
+          "challenger",
+          "challenged",
+          "variant_id",
+          "time_control",
+          "rated",
+          "color_preference",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "challenged": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user the challenge was issued to."
+          },
+          "challenger": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user who issued the challenge."
+          },
+          "color_preference": {
+            "$ref": "#/components/schemas/ColorPreference",
+            "description": "The challenger's colour preference."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the challenge was created (RFC 3339, UTC)."
+          },
+          "game_id": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The game created on acceptance, if any."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The challenge's stable identifier."
+          },
+          "rated": { "type": "boolean", "description": "Whether the proposed game is rated." },
+          "status": {
+            "$ref": "#/components/schemas/ChallengeStatus",
+            "description": "The current lifecycle status."
+          },
+          "time_control": {
+            "$ref": "#/components/schemas/TimeControl",
+            "description": "The proposed time control."
+          },
+          "variant_id": { "type": "string", "description": "The variant to be played." }
+        }
+      },
+      "ChallengeFields": {
+        "type": "object",
+        "description": "The structured SIWE challenge fields, echoed back alongside the canonical\nmessage so a client can render or re-derive the message if it wishes.\n\nTimes are RFC 3339 strings (e.g. `\"2026-06-24T12:00:00Z\"`).",
+        "required": [
+          "domain",
+          "address",
+          "uri",
+          "chain_id",
+          "nonce",
+          "issued_at",
+          "statement",
+          "expiration"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The address being authenticated (lowercase, `0x`-prefixed).",
+            "example": "0xabc..."
+          },
+          "chain_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The EIP-155 chain ID the session is bound to.",
+            "minimum": 0
+          },
+          "domain": {
+            "type": "string",
+            "description": "The RFC 3986 authority requesting the sign-in."
+          },
+          "expiration": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the challenge expires (RFC 3339, UTC). After this the nonce is\nrejected at verification time."
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the challenge was issued (RFC 3339, UTC).",
+            "example": "2026-06-24T12:00:00Z"
+          },
+          "nonce": {
+            "type": "string",
+            "description": "The single-use nonce embedded in the message."
+          },
+          "statement": {
+            "type": "string",
+            "description": "The human-readable statement shown in the wallet."
+          },
+          "uri": {
+            "type": "string",
+            "description": "The RFC 3986 URI of the resource being signed into."
+          }
+        }
+      },
+      "ChallengeListResponse": {
+        "type": "object",
+        "description": "Response body for `GET /challenges`: the caller's pending challenges, split\nby direction.",
+        "required": ["incoming", "outgoing"],
+        "properties": {
+          "incoming": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ChallengeDto" },
+            "description": "Pending challenges issued *to* the caller (awaiting their response)."
+          },
+          "outgoing": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ChallengeDto" },
+            "description": "Pending challenges the caller issued (awaiting the opponent's response)."
+          }
+        }
+      },
+      "ChallengeStatus": {
+        "type": "string",
+        "description": "Mirror of [`mcs_domain::ChallengeStatus`] (`#[serde(rename_all = \"snake_case\")]`).",
+        "enum": ["pending", "accepted", "declined", "canceled"]
+      },
+      "Color": {
+        "type": "string",
+        "description": "Mirror of [`mcs_core::Color`] (`#[serde(rename_all = \"lowercase\")]`).",
+        "enum": ["white", "black"]
+      },
+      "ColorPreference": {
+        "type": "string",
+        "description": "Mirror of [`mcs_domain::ColorPreference`] (`#[serde(rename_all = \"snake_case\")]`).",
+        "enum": ["white", "black", "random"]
+      },
+      "CreateChallengeRequest": {
+        "type": "object",
+        "description": "Request body for `POST /challenges`.\n\nThe opponent is named by Ethereum address; the server resolves (or creates)\nthe corresponding account. The `rated` and `color` fields default so a\nminimal request — just an opponent, a variant, and a time control — issues a\nrated challenge with a random colour for the challenger.",
+        "required": ["opponent_address", "variant_id", "time_control"],
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/ColorPreference",
+            "description": "Which side the *challenger* wants. Defaults to\n[`ColorPreference::Random`] when omitted."
+          },
+          "opponent_address": {
+            "type": "string",
+            "description": "The opponent's Ethereum address (any casing; validated and lowercased)."
+          },
+          "rated": {
+            "type": "boolean",
+            "description": "Whether the game should be **rated** (the default) or casual."
+          },
+          "time_control": {
+            "$ref": "#/components/schemas/TimeControl",
+            "description": "The time control to play under."
+          },
+          "variant_id": {
+            "type": "string",
+            "description": "The variant to play (e.g. `\"standard\"`)."
+          }
+        }
+      },
+      "CreateSeekRequest": {
+        "type": "object",
+        "description": "Request body for `POST /seeks`.\n\nThe fields reuse the domain value objects directly, so an invalid time\ncontrol or colour preference is rejected at deserialization time with a\n**422 Unprocessable Entity** before the handler runs.",
+        "required": ["variant_id", "time_control", "color_preference"],
+        "properties": {
+          "color_preference": {
+            "$ref": "#/components/schemas/ColorPreference",
+            "description": "Which side the caller would prefer."
+          },
+          "rated": {
+            "type": "boolean",
+            "description": "Whether the caller wants a **rated** game (the default) or a casual one.\n\nDefaults to `true` when omitted, so existing clients keep posting rated\nseeks. The matchmaker only pairs seeks that agree on this flag, so a\nrated seek never matches a casual one."
+          },
+          "time_control": {
+            "$ref": "#/components/schemas/TimeControl",
+            "description": "The time control the caller wants to play under."
+          },
+          "variant_id": {
+            "type": "string",
+            "description": "The variant the caller wants to play (e.g. `\"standard\"`)."
+          }
+        }
+      },
+      "CreateSeekResponse": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "No compatible seek was waiting; this one is now in the pool. The client\ncan later cancel it with `DELETE /seeks/{id}`.",
+            "required": ["seek_id", "status"],
+            "properties": {
+              "seek_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The id of the freshly queued seek."
+              },
+              "status": { "type": "string", "enum": ["queued"] }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A compatible seek was found and a live game was created. The client\nshould open the game socket at `/ws/game/{game.id}`.",
+            "required": ["game", "status"],
+            "properties": {
+              "game": {
+                "$ref": "#/components/schemas/GameDto",
+                "description": "The created game record."
+              },
+              "status": { "type": "string", "enum": ["paired"] }
+            }
+          }
+        ],
+        "description": "The two outcomes of `POST /seeks`, tagged on `\"status\"`.\n\n```json\n{ \"status\": \"queued\", \"seek_id\": \"…\" }\n{ \"status\": \"paired\", \"game\": { … } }\n```"
+      },
+      "GameDto": {
+        "type": "object",
+        "description": "The public, serialized view of a [`Game`] record.\n\nThis is the wire shape returned by every game endpoint. It is a thin,\nexplicit projection of [`Game`] so the HTTP contract does not silently drift\nwhen the domain type gains internal fields.\n\nThe two `*_rating` fields carry each player's current rating **for this\ngame's variant**. They are populated by the single-game lookup\n(`GET /games/{id}`) and omitted (left `None`) by the bulk list endpoint,\nwhich would otherwise issue two extra reads per row.",
+        "required": [
+          "id",
+          "variant_id",
+          "white",
+          "black",
+          "lifecycle",
+          "time_control",
+          "rated",
+          "created_at"
+        ],
+        "properties": {
+          "black": { "type": "string", "format": "uuid", "description": "The user playing Black." },
+          "black_rating": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "$ref": "#/components/schemas/RatingDto",
+                "description": "Black's current rating for this variant, if looked up."
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the game record was created (RFC 3339, UTC)."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The game's stable identifier; open the socket at `/ws/game/{id}`."
+          },
+          "lifecycle": {
+            "$ref": "#/components/schemas/GameLifecycle",
+            "description": "The game's server-side lifecycle state."
+          },
+          "rated": {
+            "type": "boolean",
+            "description": "Whether the game is rated (counts towards ratings) or casual (exempt)."
+          },
+          "time_control": {
+            "$ref": "#/components/schemas/TimeControl",
+            "description": "The time control in force."
+          },
+          "variant_id": { "type": "string", "description": "The variant being played." },
+          "white": { "type": "string", "format": "uuid", "description": "The user playing White." },
+          "white_rating": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "$ref": "#/components/schemas/RatingDto",
+                "description": "White's current rating for this variant, if looked up."
+              }
+            ]
+          }
+        }
+      },
+      "GameLifecycle": {
+        "type": "string",
+        "description": "Mirror of [`mcs_domain::GameLifecycle`] (`#[serde(rename_all = \"snake_case\")]`).",
+        "enum": ["created", "active", "finished"]
+      },
+      "GameListResponse": {
+        "type": "object",
+        "description": "Response body for `GET /games`.",
+        "required": ["games"],
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GameDto" },
+            "description": "The most recently created games, newest first."
+          }
+        }
+      },
+      "HealthDoc": {
+        "type": "object",
+        "description": "Liveness response mirror for `GET /health` (`{\"status\":\"ok\"}`).",
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Always `\"ok\"` while the process is serving.",
+            "example": "ok"
+          }
+        }
+      },
+      "LeaderboardEntry": {
+        "type": "object",
+        "description": "One ranked entry in a variant's leaderboard.",
+        "required": ["user_id", "rating"],
+        "properties": {
+          "address": {
+            "type": ["string", "null"],
+            "description": "The player's Ethereum address, if their account could be resolved.\nOmitted rather than failing the whole listing if a lookup misses."
+          },
+          "rating": {
+            "$ref": "#/components/schemas/RatingDto",
+            "description": "The player's current rating for the requested variant."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ranked player's stable identifier."
+          }
+        }
+      },
+      "LeaderboardResponse": {
+        "type": "object",
+        "description": "Response body for `GET /leaderboard`: the top players, highest-rated first.",
+        "required": ["variant", "entries"],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/LeaderboardEntry" },
+            "description": "The ranked players, ordered by rating descending."
+          },
+          "variant": {
+            "type": "string",
+            "description": "The variant this leaderboard is for, echoed back from the request."
+          }
+        }
+      },
+      "MoveEntry": {
+        "type": "object",
+        "description": "A single recorded action from a game's append-only log.\n\nOne entry corresponds to one half-move (ply). The `action` field is the\nraw, type-erased JSON payload recorded by the variant — it is forwarded\nverbatim so the endpoint works for every variant, including RBC\n(which includes `sense` actions alongside `move` actions).",
+        "required": ["ply", "player", "action", "created_at"],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action",
+            "description": "The type-erased action payload, as defined by the variant."
+          },
+          "clock_black_ms": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "Black's remaining clock in milliseconds when the action was recorded;\n`None` for untimed games.",
+            "minimum": 0
+          },
+          "clock_white_ms": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "White's remaining clock in milliseconds when the action was recorded;\n`None` for untimed games.",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the action was recorded (RFC 3339, UTC)."
+          },
+          "player": {
+            "$ref": "#/components/schemas/Color",
+            "description": "The colour of the player who took this action."
+          },
+          "ply": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Zero-based half-move index within the game.",
+            "minimum": 0
+          }
+        }
+      },
+      "MovesResponse": {
+        "type": "object",
+        "description": "Response body for `GET /games/{id}/moves`.",
+        "required": ["game_id", "moves"],
+        "properties": {
+          "game_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The game's stable identifier."
+          },
+          "moves": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/MoveEntry" },
+            "description": "Every recorded action for the game, ordered by ply ascending."
+          }
+        }
+      },
+      "NonceResponse": {
+        "type": "object",
+        "description": "Response body for `GET /auth/nonce`.",
+        "required": ["message", "challenge"],
+        "properties": {
+          "challenge": {
+            "$ref": "#/components/schemas/ChallengeFields",
+            "description": "The structured fields that compose [`Self::message`], for convenience."
+          },
+          "message": {
+            "type": "string",
+            "description": "The canonical EIP-4361 message string, ready to hand to the wallet for\nsigning. It must be signed and returned **verbatim**."
+          }
+        }
+      },
+      "NotReadyDoc": {
+        "type": "object",
+        "description": "Documentation mirror of the readiness failure body.",
+        "required": ["status", "failed"],
+        "properties": {
+          "failed": {
+            "type": "string",
+            "description": "Which dependency failed: `\"database\"` or `\"cluster\"`.",
+            "example": "database"
+          },
+          "status": {
+            "type": "string",
+            "description": "Always `\"unavailable\"`.",
+            "example": "unavailable"
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "description": "The RFC 9457 `application/problem+json` error body returned by every handler.\n\nThis documents the shape produced by\n[`ApiError::into_response`](crate::error::ApiError). It is registered as a\ncomponent schema and referenced by the error responses on the paths below.",
+        "required": ["type", "title", "status", "detail"],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "A human-readable explanation specific to this occurrence.",
+            "example": "no game: 0b6e…"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The HTTP status code.",
+            "example": 404,
+            "minimum": 0
+          },
+          "title": {
+            "type": "string",
+            "description": "Short, human-readable summary of the problem type (the HTTP reason phrase).",
+            "example": "Not Found"
+          },
+          "type": {
+            "type": "string",
+            "description": "A URI reference for the problem type; `\"about:blank\"` when the title is\njust the HTTP status phrase.",
+            "example": "about:blank"
+          }
+        }
+      },
+      "ProfileDto": {
+        "type": "object",
+        "description": "A user's **public** profile.\n\nDeliberately a narrow projection of [`User`]: it exposes only the address,\nthe optional username, the creation time, and the real-time `online` flag\n(see [`crate::presence::PresenceTracker`]). No session, nonce, or other\nsensitive state is ever included.\n\n# Online flag\n\n`online` is `true` when the user made an authenticated REST or WebSocket\nrequest within the configured TTL on **this** node. In a multi-node\ndeployment a user may appear offline here while being active on another\nnode; a Redis-backed [`PresenceTracker`](crate::presence::PresenceTracker)\nis the cross-node upgrade path.",
+        "required": ["id", "address", "created_at", "online"],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The user's Ethereum address (lowercase, `0x`-prefixed)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the account was created (RFC 3339, UTC)."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user's stable identifier."
+          },
+          "online": {
+            "type": "boolean",
+            "description": "Whether the user is currently online (seen within the configured TTL)."
+          },
+          "username": {
+            "type": ["string", "null"],
+            "description": "The user's optional display name."
+          }
+        }
+      },
+      "RatingDto": {
+        "type": "object",
+        "description": "A player's Glicko-2 rating, as exposed on the wire.\n\nA thin projection of the domain [`Rating`]: the three Glicko-2 parameters,\nflattened so a client can render \"1500 ± 350\" without reaching into a nested\nobject's internals.",
+        "required": ["value", "deviation", "volatility"],
+        "properties": {
+          "deviation": {
+            "type": "number",
+            "format": "double",
+            "description": "Rating deviation: the uncertainty around `value`. Smaller is more certain."
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "description": "Estimated playing strength (Glicko-1 / display scale, centred at 1500)."
+          },
+          "volatility": {
+            "type": "number",
+            "format": "double",
+            "description": "Volatility: how consistent the player's recent results have been."
+          }
+        }
+      },
+      "RatingHistoryEntryDto": {
+        "type": "object",
+        "description": "One snapshot in a user's rating history.",
+        "required": ["value", "deviation", "game_id", "created_at"],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the snapshot was recorded (RFC 3339, UTC)."
+          },
+          "deviation": {
+            "type": "number",
+            "format": "double",
+            "description": "The rating deviation after the game was scored."
+          },
+          "game_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The game that produced this snapshot."
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "description": "The rating value after the game was scored."
+          }
+        }
+      },
+      "RatingHistoryResponse": {
+        "type": "object",
+        "description": "Response body for `GET /users/{id}/rating-history`.",
+        "required": ["user_id", "variant_id", "entries"],
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/RatingHistoryEntryDto" },
+            "description": "The snapshots, most-recent-first."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user this history belongs to."
+          },
+          "variant_id": {
+            "type": "string",
+            "description": "The variant the history is for, echoed back from the request."
+          }
+        }
+      },
+      "ReadyDoc": {
+        "type": "object",
+        "description": "Documentation mirror of the readiness success body (`{\"status\":\"ready\"}`).",
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Always `\"ready\"` when every dependency is healthy.",
+            "example": "ready"
+          }
+        }
+      },
+      "SeekCreatorDto": {
+        "type": "object",
+        "description": "The creator of an open seek, as exposed in the lobby listing.\n\nThe `user_id` is always present; the `address` is resolved best-effort over\nthe user store and omitted (rather than failing the whole listing) when the\naccount cannot be looked up — mirroring how [`LeaderboardEntry`] treats a\nmissing account.",
+        "required": ["user_id"],
+        "properties": {
+          "address": {
+            "type": ["string", "null"],
+            "description": "The creator's Ethereum address, if it could be resolved."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The creator's stable identifier."
+          }
+        }
+      },
+      "SeekDto": {
+        "type": "object",
+        "description": "One open seek in the lobby, as returned by `GET /seeks`.\n\nA thin, explicit projection of the domain [`Seek`]: the creator is expanded\ninto a [`SeekCreatorDto`] (id plus best-effort address) so a client can\nrender the lobby without a second round-trip per row.",
+        "required": [
+          "seek_id",
+          "creator",
+          "variant_id",
+          "time_control",
+          "rated",
+          "color_preference",
+          "created_at"
+        ],
+        "properties": {
+          "color_preference": {
+            "$ref": "#/components/schemas/ColorPreference",
+            "description": "The creator's colour preference (honoured on accept)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the seek was posted (RFC 3339, UTC)."
+          },
+          "creator": {
+            "$ref": "#/components/schemas/SeekCreatorDto",
+            "description": "The player who posted the seek."
+          },
+          "rated": {
+            "type": "boolean",
+            "description": "Whether the resulting game would be rated."
+          },
+          "seek_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The seek's stable identifier; join it with `POST /seeks/{id}/accept`."
+          },
+          "time_control": {
+            "$ref": "#/components/schemas/TimeControl",
+            "description": "The time control on offer."
+          },
+          "variant_id": {
+            "type": "string",
+            "description": "The variant on offer (e.g. `\"standard\"`)."
+          }
+        }
+      },
+      "SeekListResponse": {
+        "type": "object",
+        "description": "Response body for `GET /seeks`: the open-seek lobby.",
+        "required": ["seeks"],
+        "properties": {
+          "seeks": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SeekDto" },
+            "description": "The seeks currently awaiting an opponent, in no guaranteed order."
+          }
+        }
+      },
+      "TimeControl": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A shared real-time clock with optional per-move increment.",
+            "required": ["initial_secs", "increment_secs", "type"],
+            "properties": {
+              "increment_secs": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Seconds added after each move.",
+                "minimum": 0
+              },
+              "initial_secs": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Starting time on each clock, in whole seconds.",
+                "minimum": 0
+              },
+              "type": { "type": "string", "enum": ["real_time"] }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Days-per-move correspondence pacing.",
+            "required": ["days_per_move", "type"],
+            "properties": {
+              "days_per_move": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Maximum calendar days per move.",
+                "minimum": 0
+              },
+              "type": { "type": "string", "enum": ["correspondence"] }
+            }
+          },
+          {
+            "type": "object",
+            "description": "No time limit at all.",
+            "required": ["type"],
+            "properties": { "type": { "type": "string", "enum": ["unlimited"] } }
+          }
+        ],
+        "description": "Mirror of [`mcs_domain::TimeControl`]\n(`#[serde(tag = \"type\", rename_all = \"snake_case\")]`).\n\n```json\n{ \"type\": \"real_time\", \"initial_secs\": 300, \"increment_secs\": 5 }\n{ \"type\": \"correspondence\", \"days_per_move\": 3 }\n{ \"type\": \"unlimited\" }\n```"
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "description": "Request body for `PUT /profile`: the new display name for the caller.",
+        "required": ["username"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "The desired username. Validated for length (3–20) and an\n`[A-Za-z0-9_-]` character set; uniqueness is enforced case-insensitively\nby the store."
+          }
+        }
+      },
+      "UserRatingDto": {
+        "type": "object",
+        "description": "One variant's rating in the per-user ratings listing.",
+        "required": ["variant_id", "rating", "provisional"],
+        "properties": {
+          "provisional": {
+            "type": "boolean",
+            "description": "Whether the rating is **provisional** — its deviation is still above the\n[`PROVISIONAL_DEVIATION_THRESHOLD`], so too few rated games are on record\nfor it to be considered reliable."
+          },
+          "rating": {
+            "$ref": "#/components/schemas/RatingDto",
+            "description": "The Glicko-2 rating itself."
+          },
+          "variant_id": {
+            "type": "string",
+            "description": "The variant this rating is for (e.g. `\"standard\"`)."
+          }
+        }
+      },
+      "UserRatingsResponse": {
+        "type": "object",
+        "description": "Response body for `GET /users/{id}/ratings`.",
+        "required": ["user_id", "ratings"],
+        "properties": {
+          "ratings": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/UserRatingDto" },
+            "description": "One entry per variant the user has a rating in, ordered by variant id."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user these ratings belong to."
+          }
+        }
+      },
+      "UserStatusResponse": {
+        "type": "object",
+        "description": "Response body for `GET /users/{id}/status`.\n\nReports whether a user is currently online and when they were last seen.\n`online` is derived from the configured TTL (see\n[`AppState::online_ttl`](crate::state::AppState::online_ttl)).",
+        "required": ["online"],
+        "properties": {
+          "last_seen": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "The most recent instant the user made an authenticated request on this\nnode. `null` if this user has never been seen."
+          },
+          "online": {
+            "type": "boolean",
+            "description": "`true` when the user was seen within the online TTL on this node."
+          }
+        }
+      },
+      "VariantDto": {
+        "type": "object",
+        "description": "A single variant entry in the `GET /variants` response.\n\nThe `id` is the stable, machine-facing key used in seek requests; the\n`display_name` is a human-readable label suitable for UI elements.",
+        "required": ["id", "display_name"],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "description": "A human-readable label for the variant (e.g. `\"Standard Chess\"`)."
+          },
+          "id": {
+            "type": "string",
+            "description": "The stable, machine-facing identifier (e.g. `\"standard\"`, `\"chess960\"`)."
+          }
+        }
+      },
+      "VariantListResponse": {
+        "type": "object",
+        "description": "Response body for `GET /variants`.",
+        "required": ["variants"],
+        "properties": {
+          "variants": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/VariantDto" },
+            "description": "All registered variants, sorted by id for a stable response order."
+          }
+        }
+      },
+      "VerifyRequest": {
+        "type": "object",
+        "description": "Request body for `POST /auth/verify`.",
+        "required": ["message", "signature"],
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The exact SIWE message string that was signed (as returned by\n`GET /auth/nonce`)."
+          },
+          "signature": {
+            "type": "string",
+            "description": "The wallet's EIP-191 signature, hex-encoded (with or without a `0x`\nprefix). Must decode to exactly 65 bytes."
+          }
+        }
+      },
+      "VerifyResponse": {
+        "type": "object",
+        "description": "Response body for `POST /auth/verify`.",
+        "required": ["token", "user_id", "address"],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The authenticated wallet address (the cryptographically recovered one)."
+          },
+          "token": {
+            "type": "string",
+            "description": "The HS256 session JWT. Present it as `Authorization: Bearer <token>` on\nauthenticated requests."
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The authenticated user's stable identifier."
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Session JWT from `POST /auth/verify`, sent as `Authorization: Bearer <token>`."
+      }
+    }
+  },
+  "tags": [
+    { "name": "ops", "description": "Liveness, readiness and metrics probes." },
+    { "name": "variants", "description": "Registered game variants." },
+    { "name": "auth", "description": "Sign-In with Ethereum authentication." },
+    { "name": "seeks", "description": "Matchmaking seeks and the open-seek lobby." },
+    { "name": "challenges", "description": "Direct challenges and rematches." },
+    { "name": "games", "description": "Game records, move history and PGN export." },
+    { "name": "leaderboard", "description": "Per-variant leaderboards." },
+    { "name": "profile", "description": "User profiles, status and ratings." }
+  ]
+}

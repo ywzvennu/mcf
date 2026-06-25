@@ -1,7 +1,16 @@
-// TypeScript types mirroring the MCS server DTOs (Rust serde → snake_case).
+// API types — aliases of the generated schema from openapi.json.
+// `openapi.json` is the source of truth; run `npm run gen:api` to regenerate.
+
+import type { components } from './schema'
 
 // ---------------------------------------------------------------------------
-// Shared primitives
+// Re-export the components helper so callers can use it directly if needed.
+// ---------------------------------------------------------------------------
+
+export type { components }
+
+// ---------------------------------------------------------------------------
+// Opaque ID aliases (kept for readability at call-sites)
 // ---------------------------------------------------------------------------
 
 export type UserId = string
@@ -14,152 +23,82 @@ export type EvmAddress = string
 // Enums
 // ---------------------------------------------------------------------------
 
-export type ColorPreference = 'white' | 'black' | 'random'
+export type ColorPreference = components['schemas']['ColorPreference']
 
-export type ChallengeStatus = 'pending' | 'accepted' | 'declined' | 'canceled'
+export type ChallengeStatus = components['schemas']['ChallengeStatus']
 
-export type GameLifecycle = 'created' | 'active' | 'finished'
+export type GameLifecycle = components['schemas']['GameLifecycle']
 
-export type Color = 'white' | 'black'
+export type Color = components['schemas']['Color']
 
 // ---------------------------------------------------------------------------
 // TimeControl
-// tagged union: { "type": "real_time" | "correspondence" | "unlimited", ... }
 // ---------------------------------------------------------------------------
 
-export type TimeControlRealTime = {
-  type: 'real_time'
-  initial_secs: number
-  increment_secs: number
-}
+export type TimeControl = components['schemas']['TimeControl']
 
-export type TimeControlCorrespondence = {
-  type: 'correspondence'
-  days_per_move: number
-}
-
-export type TimeControlUnlimited = {
-  type: 'unlimited'
-}
-
-export type TimeControl = TimeControlRealTime | TimeControlCorrespondence | TimeControlUnlimited
+// These sub-types are still useful for narrowing; derive them from the union.
+export type TimeControlRealTime = Extract<TimeControl, { type: 'real_time' }>
+export type TimeControlCorrespondence = Extract<TimeControl, { type: 'correspondence' }>
+export type TimeControlUnlimited = Extract<TimeControl, { type: 'unlimited' }>
 
 // ---------------------------------------------------------------------------
 // Ratings
 // ---------------------------------------------------------------------------
 
-export interface RatingDto {
-  value: number
-  deviation: number
-  volatility: number
-}
+export type RatingDto = components['schemas']['RatingDto']
 
 // ---------------------------------------------------------------------------
 // Auth
 // ---------------------------------------------------------------------------
 
-export interface ChallengeFields {
-  domain: string
-  address: EvmAddress
-  uri: string
-  chain_id: number
-  nonce: string
-  issued_at: string
-  statement: string
-  expiration: string
-}
+export type ChallengeFields = components['schemas']['ChallengeFields']
 
-export interface NonceResponse {
-  message: string
-  challenge: ChallengeFields
-}
+export type NonceResponse = components['schemas']['NonceResponse']
 
-export interface VerifyRequest {
-  message: string
-  signature: string
-}
+export type VerifyRequest = components['schemas']['VerifyRequest']
 
-export interface VerifyResponse {
-  token: string
-  user_id: UserId
-  address: EvmAddress
-}
+export type VerifyResponse = components['schemas']['VerifyResponse']
 
 // ---------------------------------------------------------------------------
 // Seeks
 // ---------------------------------------------------------------------------
 
-export interface CreateSeekRequest {
-  variant_id: string
-  time_control: TimeControl
-  color_preference: ColorPreference
-  rated?: boolean
-}
+export type CreateSeekRequest = components['schemas']['CreateSeekRequest']
 
-export interface SeekCreatorDto {
-  user_id: UserId
-  address?: EvmAddress
-}
+export type SeekCreatorDto = components['schemas']['SeekCreatorDto']
 
-export interface SeekDto {
-  seek_id: SeekId
-  creator: SeekCreatorDto
-  variant_id: string
-  time_control: TimeControl
-  rated: boolean
-  color_preference: ColorPreference
-  created_at: string
-}
+export type SeekDto = components['schemas']['SeekDto']
 
-export interface SeekListResponse {
-  seeks: SeekDto[]
-}
+export type SeekListResponse = components['schemas']['SeekListResponse']
 
-export type CreateSeekResponse =
-  | { status: 'queued'; seek_id: SeekId }
-  | { status: 'paired'; game: GameDto }
+export type CreateSeekResponse = components['schemas']['CreateSeekResponse']
 
-export interface CancelSeekResponse {
-  cancelled: SeekId
-}
+export type CancelSeekResponse = components['schemas']['CancelSeekResponse']
 
 // ---------------------------------------------------------------------------
 // Games
 // ---------------------------------------------------------------------------
 
-export interface GameDto {
-  id: GameId
-  variant_id: string
-  white: UserId
-  black: UserId
-  white_rating?: RatingDto
-  black_rating?: RatingDto
-  lifecycle: GameLifecycle
-  time_control: TimeControl
-  rated: boolean
-  created_at: string
-}
+export type GameDto = components['schemas']['GameDto']
 
-export interface GameListResponse {
-  games: GameDto[]
-}
+export type GameListResponse = components['schemas']['GameListResponse']
 
 // ---------------------------------------------------------------------------
 // History
 // ---------------------------------------------------------------------------
 
-export interface MoveEntry {
-  ply: number
-  player: Color
-  // Raw variant action payload — structure varies by variant.
+// The OpenAPI spec declares `Action` as a free-form object (no properties
+// defined), which openapi-typescript represents as `Record<string, never>`.
+// That is too narrow for run-time use — variant-specific payloads do carry
+// string/number values. Override the action field here so consumers can
+// inspect those fields without type errors while still aliasing the rest of
+// MoveEntry directly from the spec.
+export type MoveEntry = Omit<components['schemas']['MoveEntry'], 'action'> & {
   action: Record<string, unknown>
-  clock_white_ms?: number
-  clock_black_ms?: number
-  created_at: string
 }
 
-export interface MovesResponse {
-  game_id: GameId
+export type MovesResponse = Omit<components['schemas']['MovesResponse'], 'moves'> & {
   moves: MoveEntry[]
 }
 
@@ -167,117 +106,55 @@ export interface MovesResponse {
 // Challenges
 // ---------------------------------------------------------------------------
 
-export interface CreateChallengeRequest {
-  opponent_address: string
-  variant_id: string
-  time_control: TimeControl
-  rated?: boolean
-  color?: ColorPreference
-}
+export type CreateChallengeRequest = components['schemas']['CreateChallengeRequest']
 
-export interface ChallengeDto {
-  id: ChallengeId
-  challenger: UserId
-  challenged: UserId
-  variant_id: string
-  time_control: TimeControl
-  rated: boolean
-  color_preference: ColorPreference
-  status: ChallengeStatus
-  game_id?: GameId
-  created_at: string
-}
+export type ChallengeDto = components['schemas']['ChallengeDto']
 
-export interface ChallengeListResponse {
-  incoming: ChallengeDto[]
-  outgoing: ChallengeDto[]
-}
+export type ChallengeListResponse = components['schemas']['ChallengeListResponse']
 
 // ---------------------------------------------------------------------------
 // Variants
 // ---------------------------------------------------------------------------
 
-export interface VariantDto {
-  id: string
-  display_name: string
-}
+export type VariantDto = components['schemas']['VariantDto']
 
-export interface VariantListResponse {
-  variants: VariantDto[]
-}
+export type VariantListResponse = components['schemas']['VariantListResponse']
 
 // ---------------------------------------------------------------------------
 // Leaderboard
 // ---------------------------------------------------------------------------
 
-export interface LeaderboardEntry {
-  user_id: UserId
-  address?: EvmAddress
-  rating: RatingDto
-}
+export type LeaderboardEntry = components['schemas']['LeaderboardEntry']
 
-export interface LeaderboardResponse {
-  variant: string
-  entries: LeaderboardEntry[]
-}
+export type LeaderboardResponse = components['schemas']['LeaderboardResponse']
 
 // ---------------------------------------------------------------------------
 // Profile / User
 // ---------------------------------------------------------------------------
 
-export interface ProfileDto {
-  id: UserId
-  address: EvmAddress
-  username: string | null
-  created_at: string
-  online: boolean
-}
+export type ProfileDto = components['schemas']['ProfileDto']
 
-export interface UserStatusResponse {
-  online: boolean
-  last_seen?: string
-}
+export type UserStatusResponse = components['schemas']['UserStatusResponse']
 
-export interface UserRatingDto {
-  variant_id: string
-  rating: RatingDto
-  provisional: boolean
-}
+export type UserRatingDto = components['schemas']['UserRatingDto']
 
-export interface UserRatingsResponse {
-  user_id: UserId
-  ratings: UserRatingDto[]
-}
+export type UserRatingsResponse = components['schemas']['UserRatingsResponse']
 
-export interface RatingHistoryEntryDto {
-  value: number
-  deviation: number
-  game_id: GameId
-  created_at: string
-}
+export type RatingHistoryEntryDto = components['schemas']['RatingHistoryEntryDto']
 
-export interface RatingHistoryResponse {
-  user_id: UserId
-  variant_id: string
-  entries: RatingHistoryEntryDto[]
-}
+export type RatingHistoryResponse = components['schemas']['RatingHistoryResponse']
 
 // ---------------------------------------------------------------------------
 // Readiness
 // ---------------------------------------------------------------------------
 
-export interface ReadyResponse {
-  status: 'ready' | 'unavailable'
-  failed?: string
-}
+// The spec has separate ReadyDoc and NotReadyDoc schemas; provide a union that
+// covers both so existing call-sites (getReady) keep compiling.
+export type ReadyResponse = components['schemas']['ReadyDoc'] | components['schemas']['NotReadyDoc']
 
 // ---------------------------------------------------------------------------
 // RFC 9457 problem+json error body
 // ---------------------------------------------------------------------------
 
-export interface ProblemJson {
-  type: string
-  title: string
-  status: number
-  detail: string
-}
+// Renamed from ProblemDetails in the spec; keep old name for client.ts.
+export type ProblemJson = components['schemas']['ProblemDetails']

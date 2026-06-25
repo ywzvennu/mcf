@@ -349,7 +349,7 @@ export default function Profile() {
 
       {isOwn && (
         <UsernameForm
-          currentUsername={profile.username}
+          currentUsername={profile.username ?? null}
           onSuccess={() => {
             void queryClient.invalidateQueries({ queryKey: ['profile', 'me'] })
           }}

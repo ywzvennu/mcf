@@ -18,7 +18,9 @@
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "gen:api": "openapi-typescript openapi.json -o src/api/schema.ts && prettier --write src/api/schema.ts",
+    "sync:api": "curl -fsS ${MCS_API_BASE:-http://127.0.0.1:8080}/openapi.json -o openapi.json && npm run gen:api"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.101.1",
@@ -30,6 +32,7 @@
     "wagmi": "^3.6.20"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
@@ -39,6 +42,7 @@
     "@vitejs/plugin-react": "^6.0.2",
     "@vitest/coverage-v8": "^4.1.9",
     "jsdom": "^29.1.1",
+    "openapi-typescript": "7.13.0",
     "oxlint": "^1.69.0",
     "prettier": "^3.8.4",
     "typescript": "~6.0.2",
