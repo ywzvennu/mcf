@@ -39,6 +39,39 @@ npm run dev      # start the dev server at http://localhost:5173
 | `npm test`             | Run the Vitest test suite                            |
 | `npm run format`       | Format all files with Prettier                       |
 | `npm run format:check` | Check formatting without writing                     |
+| `npm run gen:api`      | Regenerate `src/api/schema.ts` from `openapi.json`   |
+| `npm run sync:api`     | Fetch a live spec from MCS then regenerate           |
+
+## API types
+
+`openapi.json` at the project root is the source of truth for all server
+DTOs. It is the MCS OpenAPI 3.1 spec committed directly to this repo.
+
+`src/api/schema.ts` is generated from that spec by
+[openapi-typescript](https://openapi-ts.dev/) (pinned to `7.13.0`):
+
+```sh
+npm run gen:api
+```
+
+`src/api/types.ts` re-exports every DTO as a named TypeScript alias of the
+generated `components["schemas"]["..."]` types so the rest of the codebase
+can import by familiar name (`GameDto`, `SeekDto`, etc.) without drifting
+from the spec.
+
+A contract-drift test (`src/api/schema.drift.test.ts`) regenerates the
+schema at test time and asserts it is byte-identical to the committed file.
+If the test fails, the fix is always `npm run gen:api`.
+
+To pull the latest spec from a running server and regenerate in one step:
+
+```sh
+# default target: http://127.0.0.1:8080
+npm run sync:api
+
+# or point at a different server
+MCS_API_BASE=https://mcs.example.com npm run sync:api
+```
 
 ## Pointing at a server
 
