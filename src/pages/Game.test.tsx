@@ -243,4 +243,24 @@ describe('Game page', () => {
     expect(screen.getByTestId('game-connect-prompt')).toBeInTheDocument()
     expect(screen.queryByTestId('mock-board')).not.toBeInTheDocument()
   })
+
+  it('shows Claim draw button when can_claim_draw is true and submits claim_draw', async () => {
+    const user = userEvent.setup()
+    socket.snapshot = snapshot({
+      view: { ...(snapshot().view as object), can_claim_draw: true },
+    })
+    renderWithProviders(<Game />)
+    const btn = screen.getByTestId('btn-claim-draw')
+    expect(btn).toBeInTheDocument()
+    await user.click(btn)
+    expect(socket.submit).toHaveBeenCalledWith({ type: 'claim_draw' })
+  })
+
+  it('does not show Claim draw button when can_claim_draw is false', () => {
+    socket.snapshot = snapshot({
+      view: { ...(snapshot().view as object), can_claim_draw: false },
+    })
+    renderWithProviders(<Game />)
+    expect(screen.queryByTestId('btn-claim-draw')).not.toBeInTheDocument()
+  })
 })

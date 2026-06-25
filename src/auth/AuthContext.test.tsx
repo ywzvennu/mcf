@@ -24,6 +24,7 @@ vi.mock('../api/client', () => ({
   getNonce: vi.fn(),
   verify: vi.fn(),
   setToken: vi.fn(),
+  logout: vi.fn(),
 }))
 
 // Mutable wallet state the mocked wagmi hooks read from.
@@ -48,7 +49,7 @@ vi.mock('wagmi', () => ({
   useSignMessage: () => ({ signMessageAsync }),
 }))
 
-const mockedClient = vi.mocked(client)
+const mockedClient = vi.mocked(client, true)
 
 function wrapper({ children }: { children: ReactNode }) {
   return <AuthProvider>{children}</AuthProvider>
@@ -65,6 +66,7 @@ beforeEach(() => {
   connectAsync.mockResolvedValue({ accounts: [ADDRESS] })
   disconnectAsync.mockResolvedValue(undefined)
   signMessageAsync.mockResolvedValue('0xsignature')
+  mockedClient.logout.mockResolvedValue(undefined)
   mockedClient.getNonce.mockResolvedValue({
     message: NONCE_MESSAGE,
     challenge: {
@@ -185,7 +187,7 @@ describe('login', () => {
 // ---------------------------------------------------------------------------
 
 describe('logout', () => {
-  it('clears the token, session, storage, and disconnects', async () => {
+  it('calls POST /auth/logout, clears the token, session, storage, and disconnects', async () => {
     const { result } = renderHook(() => useAuth(), { wrapper })
 
     await act(async () => {
@@ -197,11 +199,30 @@ describe('logout', () => {
       await result.current.logout()
     })
 
+    expect(mockedClient.logout).toHaveBeenCalled()
     expect(result.current.session).toBeNull()
     expect(result.current.status).toBe('idle')
     expect(mockedClient.setToken).toHaveBeenLastCalledWith(null)
     expect(disconnectAsync).toHaveBeenCalled()
     expect(localStorage.getItem('mcf.session')).toBeNull()
+  })
+
+  it('still clears local state when POST /auth/logout fails', async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper })
+
+    await act(async () => {
+      await result.current.login()
+    })
+
+    mockedClient.logout.mockRejectedValue(new Error('network error'))
+
+    await act(async () => {
+      await result.current.logout()
+    })
+
+    // Local state cleared even when the network call fails.
+    expect(result.current.session).toBeNull()
+    expect(result.current.status).toBe('idle')
   })
 })
 

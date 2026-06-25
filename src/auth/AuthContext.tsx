@@ -143,6 +143,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [address, isConnected, connector, connectors, connectAsync, signMessageAsync, persist])
 
   const logout = useCallback(async () => {
+    // Revoke the token server-side first (best-effort — clear local state
+    // regardless of whether the network call succeeds).
+    try {
+      await client.logout()
+    } catch {
+      // Network failures are ignored; the session is cleared below.
+    }
     persist(null)
     setStatus('idle')
     setError(null)

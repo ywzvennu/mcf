@@ -24,6 +24,7 @@ class MockWebSocket implements WebSocketLike {
   static instances: MockWebSocket[] = []
 
   readonly url: string
+  readonly protocols: string[]
   readyState = 0
   readonly sent: string[] = []
 
@@ -32,8 +33,9 @@ class MockWebSocket implements WebSocketLike {
   onerror: ((this: WebSocketLike, ev: unknown) => void) | null = null
   onmessage: ((this: WebSocketLike, ev: { data: unknown }) => void) | null = null
 
-  constructor(url: string) {
+  constructor(url: string, protocols: string[] = []) {
     this.url = url
+    this.protocols = protocols
     MockWebSocket.instances.push(this)
   }
 
@@ -73,7 +75,8 @@ class MockWebSocket implements WebSocketLike {
   }
 }
 
-const factory = (url: string): WebSocketLike => new MockWebSocket(url)
+const factory = (url: string, protocols: string[]): WebSocketLike =>
+  new MockWebSocket(url, protocols)
 
 function newSocket(handlers = {}, reconnect = {}) {
   return new GameSocket(
@@ -105,11 +108,17 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('connect URL', () => {
-  it('connects to /ws/game/{id} with the token, no since_ply on first connect', () => {
+describe('connect URL and subprotocols', () => {
+  it('connects to /ws/game/{id} with no token in the URL on first connect', () => {
     const sock = newSocket()
     sock.connect()
-    expect(latest().url).toBe('ws://example.test/ws/game/game-1?token=jwt-abc')
+    expect(latest().url).toBe('ws://example.test/ws/game/game-1')
+  })
+
+  it('passes the JWT via the mcs.token subprotocol, not the URL', () => {
+    const sock = newSocket()
+    sock.connect()
+    expect(latest().protocols).toEqual(['mcs.v1', 'mcs.token.jwt-abc'])
   })
 
   it('omits the trailing slash from the base URL', () => {
@@ -120,7 +129,8 @@ describe('connect URL', () => {
       webSocketFactory: factory,
     })
     sock.connect()
-    expect(latest().url).toBe('ws://example.test/ws/game/g?token=t')
+    expect(latest().url).toBe('ws://example.test/ws/game/g')
+    expect(latest().protocols).toEqual(['mcs.v1', 'mcs.token.t'])
   })
 })
 
@@ -328,7 +338,8 @@ describe('reconnect with since_ply', () => {
     expect(MockWebSocket.instances).toHaveLength(1)
     vi.advanceTimersByTime(100)
     expect(MockWebSocket.instances).toHaveLength(2)
-    expect(latest().url).toBe('ws://example.test/ws/game/game-1?token=jwt-abc&since_ply=1')
+    expect(latest().url).toBe('ws://example.test/ws/game/game-1?since_ply=1')
+    expect(latest().protocols).toEqual(['mcs.v1', 'mcs.token.jwt-abc'])
   })
 
   it('uses snapshot ply - 1 as the resync cursor', () => {

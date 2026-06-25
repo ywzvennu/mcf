@@ -1,11 +1,13 @@
 // A typed WebSocket client for one live MCS game.
 //
-// Opens a single socket to `GET {wsBaseUrl}/ws/game/{id}?token=<jwt>` and
-// exposes the server protocol (see `protocol.ts`) as typed callbacks, plus
-// methods to send each client message. On an unexpected close it reconnects
-// with exponential backoff, replaying the catch-up cursor as
-// `?since_ply=<last ply seen>` so the server resends the moves missed while the
-// socket was down; a fresh {@link SnapshotMessage} arrives on reconnect.
+// Opens a single socket to `GET {wsBaseUrl}/ws/game/{id}` and exposes the
+// server protocol (see `protocol.ts`) as typed callbacks, plus methods to send
+// each client message. The session JWT is passed via the WebSocket subprotocol
+// list (`mcs.v1` + `mcs.token.<jwt>`) so it never appears in the URL.
+// On an unexpected close it reconnects with exponential backoff, replaying the
+// catch-up cursor as `?since_ply=<last ply seen>` so the server resends the
+// moves missed while the socket was down; a fresh {@link SnapshotMessage}
+// arrives on reconnect.
 
 import { wsBaseUrl } from '../config'
 import type {
@@ -28,8 +30,12 @@ import type {
 /**
  * A WebSocket constructor, injectable so tests can supply a mock. Defaults to
  * the platform `WebSocket`. Only the members this client uses are required.
+ *
+ * Receives both the URL and the subprotocol list so the factory can forward
+ * them to the real `WebSocket(url, protocols)` constructor or capture them in
+ * tests.
  */
-export type WebSocketFactory = (url: string) => WebSocketLike
+export type WebSocketFactory = (url: string, protocols: string[]) => WebSocketLike
 
 /** The minimal subset of the DOM `WebSocket` API that {@link GameSocket} uses. */
 export interface WebSocketLike {
@@ -61,7 +67,11 @@ export interface ReconnectOptions {
 export interface GameSocketOptions {
   /** The game id to connect to (`/ws/game/{gameId}`). */
   gameId: string
-  /** The session JWT, passed as the `token` query parameter. */
+  /**
+   * The session JWT. Sent via the `Sec-WebSocket-Protocol` header as
+   * `mcs.token.<jwt>` — never as a query parameter — so it does not appear
+   * in server access logs.
+   */
   token: string
   /**
    * Override the WebSocket base URL (e.g. `ws://localhost:8080`). Defaults to
@@ -153,7 +163,9 @@ export class GameSocket {
     this.token = options.token
     this.baseUrl = options.baseUrl ?? wsBaseUrl
     this.factory =
-      options.webSocketFactory ?? ((url: string) => new WebSocket(url) as unknown as WebSocketLike)
+      options.webSocketFactory ??
+      ((url: string, protocols: string[]) =>
+        new WebSocket(url, protocols) as unknown as WebSocketLike)
     this.reconnectOpts = { ...DEFAULT_RECONNECT, ...options.reconnect }
     this.handlers = handlers
   }
@@ -240,18 +252,31 @@ export class GameSocket {
   // Connection lifecycle
   // -------------------------------------------------------------------------
 
-  /** Builds the connect URL, including `?since_ply` when resyncing. */
+  /**
+   * Builds the connect URL. The token is NOT included here; it travels via the
+   * subprotocol list. Only `?since_ply=N` is added when reconnecting.
+   */
   private url(): string {
     const base = this.baseUrl.replace(/\/$/, '')
-    const params = new URLSearchParams({ token: this.token })
+    const path = `${base}/ws/game/${encodeURIComponent(this.gameId)}`
     if (this.lastPly !== null) {
-      params.set('since_ply', String(this.lastPly))
+      return `${path}?since_ply=${this.lastPly}`
     }
-    return `${base}/ws/game/${encodeURIComponent(this.gameId)}?${params.toString()}`
+    return path
+  }
+
+  /**
+   * The WebSocket subprotocol list for the handshake.
+   *
+   * The server expects `["mcs.v1", "mcs.token.<jwt>"]` in decreasing
+   * preference order and echoes back only `mcs.v1` (never the token).
+   */
+  private protocols(): string[] {
+    return ['mcs.v1', `mcs.token.${this.token}`]
   }
 
   private open(): void {
-    const ws = this.factory(this.url())
+    const ws = this.factory(this.url(), this.protocols())
     this.ws = ws
 
     ws.onopen = () => {

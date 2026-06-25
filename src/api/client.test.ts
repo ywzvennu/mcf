@@ -23,6 +23,7 @@ import {
   listChallenges,
   listGames,
   listSeeks,
+  logout,
   rematch,
   setToken,
   verify,
@@ -175,6 +176,18 @@ describe('verify', () => {
     expect(sent.signature).toBe('0xsig')
     expect(result.token).toBe('jwt.token.here')
     expect(result.user_id).toBe('uid-1')
+  })
+})
+
+describe('logout', () => {
+  it('POST /auth/logout with bearer token', async () => {
+    setToken('my-jwt')
+    mockFetch(200, '')
+    await logout()
+    const { url, init } = lastFetchCall()
+    expect(url).toContain('/auth/logout')
+    expect(init.method).toBe('POST')
+    expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer my-jwt')
   })
 })
 

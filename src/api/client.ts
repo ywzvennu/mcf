@@ -151,6 +151,16 @@ export function verify(body: VerifyRequest): Promise<VerifyResponse> {
   return post('/auth/verify', body)
 }
 
+/**
+ * Revokes the caller's current session token server-side (`POST /auth/logout`).
+ *
+ * Best-effort: the caller must clear local state regardless of whether this
+ * request succeeds.
+ */
+export function logout(): Promise<void> {
+  return post('/auth/logout', undefined, true)
+}
+
 // ---------------------------------------------------------------------------
 // Seeks
 // ---------------------------------------------------------------------------
