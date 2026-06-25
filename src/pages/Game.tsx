@@ -29,6 +29,7 @@ interface ParsedView {
   legalMovesUci: string[]
   sideToMove: Color | null
   drawOffer: Color | null
+  canClaimDraw: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -52,7 +53,8 @@ function parseView(view: PlayerView): ParsedView | null {
     view.side_to_move === 'white' || view.side_to_move === 'black' ? view.side_to_move : null
   const drawOffer =
     view.draw_offer === 'white' || view.draw_offer === 'black' ? view.draw_offer : null
-  return { fen, legalMovesUci, sideToMove, drawOffer }
+  const canClaimDraw = view.can_claim_draw === true
+  return { fen, legalMovesUci, sideToMove, drawOffer, canClaimDraw }
 }
 
 /** True once a game's status is `finished`. */
@@ -252,6 +254,8 @@ export default function Game() {
   const offer = view?.drawOffer ?? null
   const drawOfferedToYou = offer !== null && offer !== yourColor
   const youOfferedDraw = offer !== null && offer === yourColor
+  // can_claim_draw is available only when it's your turn in a player's game.
+  const canClaimDraw = Boolean(view?.canClaimDraw) && yourColor !== null && yourTurn && !finished
 
   // --- Logged-out: prompt to connect ---------------------------------------
   if (!token) {
@@ -353,6 +357,15 @@ export default function Game() {
                     data-testid="btn-offer-draw"
                   >
                     {youOfferedDraw ? 'Draw offered' : 'Offer draw'}
+                  </button>
+                )}
+                {canClaimDraw && (
+                  <button
+                    type="button"
+                    onClick={() => submit({ type: 'claim_draw' })}
+                    data-testid="btn-claim-draw"
+                  >
+                    Claim draw
                   </button>
                 )}
               </>

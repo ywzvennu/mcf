@@ -6,7 +6,7 @@
  */
 import { Suspense } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { ConnectWallet } from '../auth'
+import { ConnectWallet, useAuth } from '../auth'
 import './Layout.css'
 
 const NAV_LINKS = [
@@ -18,6 +18,8 @@ const NAV_LINKS = [
 ] as const
 
 export function Layout() {
+  const { session, logout } = useAuth()
+
   return (
     <div className="layout">
       <header className="nav" data-testid="nav">
@@ -43,6 +45,16 @@ export function Layout() {
 
         <div className="nav__auth">
           <ConnectWallet />
+          {session && (
+            <button
+              type="button"
+              className="nav__logout"
+              data-testid="nav-logout"
+              onClick={() => void logout()}
+            >
+              Logout
+            </button>
+          )}
         </div>
       </header>
 

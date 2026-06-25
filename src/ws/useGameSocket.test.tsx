@@ -10,6 +10,7 @@ const CLOSED = 3
 class MockWebSocket implements WebSocketLike {
   static instances: MockWebSocket[] = []
   readonly url: string
+  readonly protocols: string[]
   readyState = 0
   readonly sent: string[] = []
   onopen: ((this: WebSocketLike, ev: unknown) => void) | null = null
@@ -17,8 +18,9 @@ class MockWebSocket implements WebSocketLike {
   onerror: ((this: WebSocketLike, ev: unknown) => void) | null = null
   onmessage: ((this: WebSocketLike, ev: { data: unknown }) => void) | null = null
 
-  constructor(url: string) {
+  constructor(url: string, protocols: string[] = []) {
     this.url = url
+    this.protocols = protocols
     MockWebSocket.instances.push(this)
   }
   send(data: string): void {
@@ -42,7 +44,7 @@ function latest(): MockWebSocket {
 
 const options: UseGameSocketOptions = {
   baseUrl: 'ws://example.test',
-  webSocketFactory: (url) => new MockWebSocket(url),
+  webSocketFactory: (url, protocols) => new MockWebSocket(url, protocols),
 }
 
 function Harness({ gameId, token }: { gameId: string | null; token: string | null }) {
@@ -75,7 +77,8 @@ describe('useGameSocket', () => {
   it('connects, opens, and exposes the snapshot and updates', () => {
     render(<Harness gameId="g1" token="t1" />)
     expect(screen.getByTestId('state').textContent).toBe('connecting')
-    expect(latest().url).toBe('ws://example.test/ws/game/g1?token=t1')
+    expect(latest().url).toBe('ws://example.test/ws/game/g1')
+    expect(latest().protocols).toEqual(['mcs.v1', 'mcs.token.t1'])
 
     act(() => latest().open())
     expect(screen.getByTestId('state').textContent).toBe('open')
