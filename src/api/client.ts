@@ -14,10 +14,13 @@ import type {
   NonceResponse,
   ProblemJson,
   ProfileDto,
+  RatingHistoryResponse,
   ReadyResponse,
   SeekId,
   SeekListResponse,
+  UserRatingsResponse,
   UserStatusResponse,
+  UserId,
   VariantListResponse,
   VerifyRequest,
   VerifyResponse,
@@ -121,6 +124,10 @@ function post<T>(path: string, body: unknown, authenticated = false): Promise<T>
 
 function del<T>(path: string, authenticated = false): Promise<T> {
   return request<T>('DELETE', path, undefined, authenticated)
+}
+
+function put<T>(path: string, body: unknown, authenticated = false): Promise<T> {
+  return request<T>('PUT', path, body, authenticated)
 }
 
 // ---------------------------------------------------------------------------
@@ -254,4 +261,22 @@ export function getUser(id: string): Promise<ProfileDto> {
 
 export function getUserStatus(id: string): Promise<UserStatusResponse> {
   return get(`/users/${id}/status`)
+}
+
+export function setUsername(name: string): Promise<ProfileDto> {
+  return put('/profile', { username: name }, true)
+}
+
+export function getUserRatings(id: UserId): Promise<UserRatingsResponse> {
+  return get(`/users/${id}/ratings`)
+}
+
+export function getUserRatingHistory(
+  id: UserId,
+  variant: string,
+  limit?: number,
+): Promise<RatingHistoryResponse> {
+  const params = new URLSearchParams({ variant })
+  if (limit !== undefined) params.set('limit', String(limit))
+  return get(`/users/${id}/rating-history?${params.toString()}`)
 }

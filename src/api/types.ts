@@ -238,6 +238,30 @@ export interface UserStatusResponse {
   last_seen?: string
 }
 
+export interface UserRatingDto {
+  variant_id: string
+  rating: RatingDto
+  provisional: boolean
+}
+
+export interface UserRatingsResponse {
+  user_id: UserId
+  ratings: UserRatingDto[]
+}
+
+export interface RatingHistoryEntryDto {
+  value: number
+  deviation: number
+  game_id: GameId
+  created_at: string
+}
+
+export interface RatingHistoryResponse {
+  user_id: UserId
+  variant_id: string
+  entries: RatingHistoryEntryDto[]
+}
+
 // ---------------------------------------------------------------------------
 // Readiness
 // ---------------------------------------------------------------------------

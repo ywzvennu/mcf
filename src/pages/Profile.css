@@ -41,3 +41,154 @@
 .status--offline {
   color: var(--text);
 }
+
+/* ---------------------------------------------------------------------------
+   Ratings
+   --------------------------------------------------------------------------- */
+
+.ratings {
+  width: 100%;
+  max-width: 520px;
+}
+
+.ratings h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.6rem;
+}
+
+.ratings__empty {
+  color: var(--text);
+  font-style: italic;
+}
+
+.ratings__table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95rem;
+}
+
+.ratings__table th,
+.ratings__table td {
+  padding: 0.45rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.ratings__table th {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ratings__row--active td {
+  background: var(--accent-bg);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.badge--provisional {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+}
+
+/* ---------------------------------------------------------------------------
+   Rating history chart
+   --------------------------------------------------------------------------- */
+
+.rating-history {
+  margin-top: 1rem;
+  width: 100%;
+}
+
+.rating-history h3 {
+  font-size: 0.95rem;
+  margin: 0 0 0.5rem;
+  color: var(--text);
+}
+
+.rating-history__chart {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--code-bg);
+}
+
+.rating-history__empty {
+  color: var(--text);
+  font-style: italic;
+}
+
+/* ---------------------------------------------------------------------------
+   Username edit form
+   --------------------------------------------------------------------------- */
+
+.username-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 360px;
+  width: 100%;
+}
+
+.username-form__label {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.username-form__row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.username-form__input {
+  flex: 1;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.username-form__input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.username-form__save {
+  padding: 0.4rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.username-form__save:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.username-form__error {
+  color: #dc2626;
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.username-form__ok {
+  color: #16a34a;
+  font-size: 0.875rem;
+  margin: 0;
+}
