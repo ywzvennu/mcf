@@ -18,9 +18,16 @@ import Lobby from './Lobby'
 vi.mock('../api/client', () => ({
   getVariants: vi.fn(),
   listSeeks: vi.fn(),
-  createSeek: vi.fn(),
   acceptSeek: vi.fn(),
   cancelSeek: vi.fn(),
+}))
+
+// The seek POST now goes through the payment-aware `useCreateSeek` hook (x402).
+// Mock it so the Lobby tests stay focused on the form/list UI; the pay-and-retry
+// handshake is exercised in `payments/useCreateSeek.test.tsx`.
+const mockCreateSeek = vi.fn()
+vi.mock('../payments/useCreateSeek', () => ({
+  useCreateSeek: () => ({ createSeek: mockCreateSeek, isPaying: false }),
 }))
 
 vi.mock('../auth/context', () => ({
@@ -117,6 +124,7 @@ function mockLoggedOut() {
 beforeEach(() => {
   vi.clearAllMocks()
   mockNavigate.mockReset()
+  mockCreateSeek.mockReset()
   mocked.getVariants.mockResolvedValue(VARIANTS)
   mocked.listSeeks.mockResolvedValue({ seeks: [SEEK_OTHER, SEEK_MINE] })
 })
@@ -254,7 +262,7 @@ describe('Lobby page — create-seek form', () => {
 
   it('filters the variant combobox and selecting sets variant_id on submit', async () => {
     mockLoggedIn()
-    mocked.createSeek.mockResolvedValue({ status: 'queued', seek_id: 'seek-new' })
+    mockCreateSeek.mockResolvedValue({ status: 'queued', seek_id: 'seek-new' })
 
     renderWithProviders(<Lobby />)
 
@@ -271,7 +279,7 @@ describe('Lobby page — create-seek form', () => {
     fireEvent.click(screen.getByTestId('seek-submit'))
 
     await waitFor(() => {
-      expect(mocked.createSeek).toHaveBeenCalledWith({
+      expect(mockCreateSeek).toHaveBeenCalledWith({
         variant_id: 'crazyhouse',
         time_control: { type: 'real_time', initial_secs: 300, increment_secs: 0 },
         rated: true,
@@ -282,7 +290,7 @@ describe('Lobby page — create-seek form', () => {
 
   it('submits createSeek with the correct body and navigates when paired', async () => {
     mockLoggedIn()
-    mocked.createSeek.mockResolvedValue({
+    mockCreateSeek.mockResolvedValue({
       status: 'paired',
       game: {
         id: 'game-99',
@@ -310,7 +318,7 @@ describe('Lobby page — create-seek form', () => {
     fireEvent.click(screen.getByTestId('seek-submit'))
 
     await waitFor(() => {
-      expect(mocked.createSeek).toHaveBeenCalledWith({
+      expect(mockCreateSeek).toHaveBeenCalledWith({
         variant_id: 'standard',
         time_control: { type: 'real_time', initial_secs: 300, increment_secs: 0 },
         rated: false,
@@ -324,7 +332,7 @@ describe('Lobby page — create-seek form', () => {
 
   it('submits createSeek and shows info message when queued', async () => {
     mockLoggedIn()
-    mocked.createSeek.mockResolvedValue({ status: 'queued', seek_id: 'seek-new' })
+    mockCreateSeek.mockResolvedValue({ status: 'queued', seek_id: 'seek-new' })
 
     renderWithProviders(<Lobby />)
 
@@ -333,7 +341,7 @@ describe('Lobby page — create-seek form', () => {
     fireEvent.click(screen.getByTestId('seek-submit'))
 
     await waitFor(() => {
-      expect(mocked.createSeek).toHaveBeenCalledWith({
+      expect(mockCreateSeek).toHaveBeenCalledWith({
         variant_id: 'standard',
         time_control: { type: 'real_time', initial_secs: 300, increment_secs: 0 },
         rated: true,
@@ -347,7 +355,7 @@ describe('Lobby page — create-seek form', () => {
 
   it('shows an error message when createSeek fails', async () => {
     mockLoggedIn()
-    mocked.createSeek.mockRejectedValue(new Error('Server error'))
+    mockCreateSeek.mockRejectedValue(new Error('Server error'))
 
     renderWithProviders(<Lobby />)
 

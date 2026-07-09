@@ -48,6 +48,14 @@ export class ApiError extends Error {
 // Internal fetch helper
 // ---------------------------------------------------------------------------
 
+/**
+ * A `fetch`-shaped function. The client only ever calls it with a string URL,
+ * so the input is narrowed to `string` — this keeps payment-aware fetch wrappers
+ * (e.g. `x402-fetch`, whose signature is `(RequestInfo, RequestInit?)`)
+ * assignable without a cast.
+ */
+export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
+
 let _token: string | null = null
 
 export function setToken(token: string | null): void {
@@ -63,6 +71,7 @@ async function request<T>(
   path: string,
   body?: unknown,
   authenticated = false,
+  fetchImpl: FetchLike = fetch,
 ): Promise<T> {
   const headers: Record<string, string> = {}
 
@@ -74,7 +83,7 @@ async function request<T>(
     headers['Authorization'] = `Bearer ${_token}`
   }
 
-  const response = await fetch(`${apiBaseUrl}${path}`, {
+  const response = await fetchImpl(`${apiBaseUrl}${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -118,8 +127,13 @@ function get<T>(path: string, authenticated = false): Promise<T> {
   return request<T>('GET', path, undefined, authenticated)
 }
 
-function post<T>(path: string, body: unknown, authenticated = false): Promise<T> {
-  return request<T>('POST', path, body, authenticated)
+function post<T>(
+  path: string,
+  body: unknown,
+  authenticated = false,
+  fetchImpl?: FetchLike,
+): Promise<T> {
+  return request<T>('POST', path, body, authenticated, fetchImpl)
 }
 
 function del<T>(path: string, authenticated = false): Promise<T> {
@@ -172,8 +186,20 @@ export function logout(): Promise<void> {
 // Seeks
 // ---------------------------------------------------------------------------
 
-export function createSeek(body: CreateSeekRequest): Promise<CreateSeekResponse> {
-  return post('/seeks', body, true)
+/**
+ * Creates a seek (`POST /seeks`).
+ *
+ * When the server's x402 payment gate is enabled this endpoint answers the
+ * first request with `402 Payment Required` and payment terms. Passing a
+ * payment-aware `fetchImpl` (see `useCreateSeek`, which wraps `fetch` with
+ * `x402-fetch`) lets the wallet settle the payment and transparently retry;
+ * omitting it keeps the plain, no-payment behaviour unchanged.
+ */
+export function createSeek(
+  body: CreateSeekRequest,
+  fetchImpl?: FetchLike,
+): Promise<CreateSeekResponse> {
+  return post('/seeks', body, true, fetchImpl)
 }
 
 export function listSeeks(): Promise<SeekListResponse> {
