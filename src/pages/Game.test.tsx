@@ -62,6 +62,35 @@ vi.mock('../components/Board', () => ({
   ),
 }))
 
+// The RbcBoard is mocked to a thin stand-in exposing the phase and the two
+// RBC action callbacks (sense / move) we care about at the page level.
+vi.mock('../components/RbcBoard', () => ({
+  RbcBoard: ({
+    phase,
+    interactive,
+    onSense,
+    onMove,
+  }: {
+    phase: string | null
+    interactive: boolean
+    onSense: (square: string) => void
+    onMove: (uci: string) => void
+  }) => (
+    <div
+      data-testid="mock-rbc-board"
+      data-phase={phase ?? 'none'}
+      data-interactive={String(interactive)}
+    >
+      <button type="button" data-testid="do-sense" onClick={() => onSense('e4')}>
+        sense
+      </button>
+      <button type="button" data-testid="do-move" onClick={() => onMove('e2e4')}>
+        move
+      </button>
+    </div>
+  ),
+}))
+
 const socket: UseGameSocket = {
   snapshot: null,
   lastUpdate: null,
@@ -85,6 +114,31 @@ import Game from './Game'
 const mockedClient = vi.mocked(client)
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+// White's own one-sided RBC FEN (only White's pieces present).
+const WHITE_OWN = '8/8/8/8/8/8/PPPPPPPP/RNBQKBNR'
+
+function rbcSnapshot(over: Partial<SnapshotMessage> = {}): SnapshotMessage {
+  return {
+    type: 'snapshot' as const,
+    protocol_version: 3,
+    view: {
+      own_fen: WHITE_OWN,
+      side_to_move: 'white',
+      your_color: 'white',
+      phase: 'sense',
+      last_sense: null,
+      last_capture_square: null,
+      status: 'ongoing',
+    },
+    status: 'ongoing' as const,
+    your_color: 'white' as const,
+    clock: { white_ms: 60_000, black_ms: 45_000 },
+    ply: 0,
+    side_to_move: 'white' as const,
+    ...over,
+  }
+}
 
 function snapshot(over: Partial<SnapshotMessage> = {}): SnapshotMessage {
   return {
@@ -262,5 +316,83 @@ describe('Game page', () => {
     })
     renderWithProviders(<Game />)
     expect(screen.queryByTestId('btn-claim-draw')).not.toBeInTheDocument()
+  })
+
+  it('does not render the RBC board for a standard game', () => {
+    renderWithProviders(<Game />)
+    expect(screen.getByTestId('mock-board')).toBeInTheDocument()
+    expect(screen.queryByTestId('mock-rbc-board')).not.toBeInTheDocument()
+  })
+})
+
+describe('Game page — RBC', () => {
+  beforeEach(() => {
+    socket.snapshot = rbcSnapshot()
+    mockedClient.getGame.mockResolvedValue({
+      id: 'game-1',
+      variant_id: 'rbc',
+      white: 'u1',
+      black: 'u2',
+      lifecycle: 'active',
+      time_control: { type: 'real_time', initial_secs: 60, increment_secs: 0 },
+      rated: true,
+      created_at: '2024-01-01T00:00:00Z',
+    })
+  })
+
+  it('renders the RBC fog board with the current phase, not the standard board', () => {
+    renderWithProviders(<Game />)
+    const board = screen.getByTestId('mock-rbc-board')
+    expect(board).toHaveAttribute('data-phase', 'sense')
+    expect(board).toHaveAttribute('data-interactive', 'true')
+    expect(screen.queryByTestId('mock-board')).not.toBeInTheDocument()
+  })
+
+  it('submits a sense action from the board', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Game />)
+    await user.click(screen.getByTestId('do-sense'))
+    expect(socket.submit).toHaveBeenCalledWith({ type: 'sense', square: 'e4' })
+  })
+
+  it('submits a move action from the board', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Game />)
+    await user.click(screen.getByTestId('do-move'))
+    expect(socket.submit).toHaveBeenCalledWith({ type: 'move', uci: 'e2e4' })
+  })
+
+  it('shows a phase-aware status line', () => {
+    renderWithProviders(<Game />)
+    expect(screen.getByTestId('game-status')).toHaveTextContent('Your turn — sense')
+  })
+
+  it('disables Pass during the sense phase and enables it in the move phase', () => {
+    renderWithProviders(<Game />)
+    expect(screen.getByTestId('btn-pass')).toBeDisabled()
+  })
+
+  it('submits a pass action in the move phase', async () => {
+    const user = userEvent.setup()
+    socket.snapshot = rbcSnapshot({
+      view: { ...(rbcSnapshot().view as object), phase: 'move' },
+    })
+    renderWithProviders(<Game />)
+    const pass = screen.getByTestId('btn-pass')
+    expect(pass).toBeEnabled()
+    await user.click(pass)
+    expect(socket.submit).toHaveBeenCalledWith({ type: 'pass' })
+  })
+
+  it('reuses Resign for the RBC flow', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Game />)
+    await user.click(screen.getByTestId('btn-resign'))
+    expect(socket.submit).toHaveBeenCalledWith({ type: 'resign' })
+  })
+
+  it('does not offer draw controls in RBC', () => {
+    renderWithProviders(<Game />)
+    expect(screen.queryByTestId('btn-offer-draw')).not.toBeInTheDocument()
   })
 })
