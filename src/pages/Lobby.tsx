@@ -9,10 +9,11 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { acceptSeek, cancelSeek, createSeek, getVariants, listSeeks } from '../api/client'
 import type { ColorPreference, TimeControl } from '../api/types'
 import { useAuth } from '../auth'
+import { VariantCombobox } from '../components/VariantCombobox'
 import './Lobby.css'
 
 // ---------------------------------------------------------------------------
@@ -117,18 +118,18 @@ function CreateSeekForm({ variantIds }: { variantIds: { id: string; display_name
 
       <div className="lobby__field">
         <label htmlFor="seek-variant">Variant</label>
-        <select
+        {/* Searchable combobox — scales to ~116 variants where a bare select does not. */}
+        <VariantCombobox
           id="seek-variant"
+          inputTestId="seek-variant"
+          options={variantIds}
           value={variantId}
-          onChange={(e) => setVariantId(e.target.value)}
-          data-testid="seek-variant"
-        >
-          {variantIds.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.display_name}
-            </option>
-          ))}
-        </select>
+          onChange={setVariantId}
+          placeholder="Search variants…"
+        />
+        <Link className="lobby__variants-link" to="/variants">
+          Browse all variants →
+        </Link>
       </div>
 
       <div className="lobby__field">

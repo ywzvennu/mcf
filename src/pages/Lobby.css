@@ -52,6 +52,16 @@
   color: var(--text-h);
 }
 
+.lobby__variants-link {
+  font-size: 0.8rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.lobby__variants-link:hover {
+  text-decoration: underline;
+}
+
 .lobby__check-row {
   display: flex;
   align-items: center;
