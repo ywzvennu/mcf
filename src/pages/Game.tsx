@@ -14,6 +14,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { getGame, getGameMoves } from '../api/client'
 import type { Color, MoveEntry } from '../api/types'
 import { Board } from '../components/Board'
+import { RbcBoard } from '../components/RbcBoard'
+import type { RbcPhase, RbcSenseSnapshot } from '../components/rbcBoard'
 import { useAuth } from '../auth'
 import { useGameSocket } from '../ws/useGameSocket'
 import type { ClockView, GameStatus, PlayerView } from '../ws/protocol'
@@ -55,6 +57,55 @@ function parseView(view: PlayerView): ParsedView | null {
     view.draw_offer === 'white' || view.draw_offer === 'black' ? view.draw_offer : null
   const canClaimDraw = view.can_claim_draw === true
   return { fen, legalMovesUci, sideToMove, drawOffer, canClaimDraw }
+}
+
+// ---------------------------------------------------------------------------
+// RBC view parsing — the hidden-information variant has its own redacted shape
+// (`own_fen` + own latest sense + phase) rather than a standard `fen`.
+// ---------------------------------------------------------------------------
+
+/** The fields the RBC fog board needs, extracted from a type-erased `RbcView`. */
+interface ParsedRbcView {
+  ownFen: string
+  sideToMove: Color | null
+  yourColor: Color | null
+  phase: RbcPhase | null
+  lastSense: RbcSenseSnapshot | null
+  lastCaptureSquare: string | null
+}
+
+function asColor(value: unknown): Color | null {
+  return value === 'white' || value === 'black' ? value : null
+}
+
+/** Parse `RbcView.last_sense` (`{ center, squares: [{ square, piece }] }`). */
+function parseSenseSnapshot(value: unknown): RbcSenseSnapshot | null {
+  if (!isRecord(value) || typeof value.center !== 'string') return null
+  const raw = Array.isArray(value.squares) ? value.squares : []
+  const squares = raw.flatMap((s) => {
+    if (!isRecord(s) || typeof s.square !== 'string') return []
+    return [{ square: s.square, piece: typeof s.piece === 'string' ? s.piece : null }]
+  })
+  return { center: value.center, squares }
+}
+
+/**
+ * Extract the RBC fog-board fields from a type-erased `view`. Returns `null`
+ * when the view is not RBC-shaped (no `own_fen`), so the standard path handles
+ * every other variant.
+ */
+function parseRbcView(view: PlayerView): ParsedRbcView | null {
+  if (!isRecord(view) || typeof view.own_fen !== 'string') return null
+  const phase: RbcPhase | null = view.phase === 'sense' || view.phase === 'move' ? view.phase : null
+  return {
+    ownFen: view.own_fen,
+    sideToMove: asColor(view.side_to_move),
+    yourColor: asColor(view.your_color),
+    phase,
+    lastSense: parseSenseSnapshot(view.last_sense),
+    lastCaptureSquare:
+      typeof view.last_capture_square === 'string' ? view.last_capture_square : null,
+  }
 }
 
 /** True once a game's status is `finished`. */
@@ -155,13 +206,26 @@ export default function Game() {
     [lastUpdate, snapshot],
   )
 
+  // RBC carries a redacted, RBC-shaped view instead of a standard `fen` one.
+  const rbcView = useMemo(
+    () => parseRbcView(lastUpdate?.view ?? snapshot?.view ?? null),
+    [lastUpdate, snapshot],
+  )
+
   const status = lastUpdate?.event.status ?? snapshot?.status
   const finished = isFinished(status)
-  const yourColor = snapshot?.your_color ?? null
+  const yourColor = snapshot?.your_color ?? rbcView?.yourColor ?? null
   const orientation = yourColor === 'black' ? 'black' : 'white'
-  const sideToMove = view?.sideToMove ?? snapshot?.side_to_move ?? null
+  const sideToMove = view?.sideToMove ?? rbcView?.sideToMove ?? snapshot?.side_to_move ?? null
   const yourTurn = yourColor !== null && sideToMove === yourColor
   const interactive = Boolean(view) && !finished && yourTurn
+
+  // Drive the RBC fog board when this is the `rbc` variant (or a view arrives in
+  // its shape before the REST metadata resolves). The standard path is untouched.
+  const isRbc = gameQuery.data?.variant_id === 'rbc' || (view === null && rbcView !== null)
+  const rbcInteractive = Boolean(rbcView) && !finished && yourTurn
+  const rbcPhaseLabel =
+    rbcView?.phase === 'sense' ? 'sense' : rbcView?.phase === 'move' ? 'move' : null
 
   // --- Moves: REST history merged with live update events ------------------
   const movesFromHistory = useMemo(
@@ -248,6 +312,7 @@ export default function Game() {
   )
 
   const onMove = useCallback((uci: string) => submit({ type: 'move', uci }), [submit])
+  const onSense = useCallback((square: string) => submit({ type: 'sense', square }), [submit])
 
   const game = gameQuery.data
   const result = describeResult(status)
@@ -277,7 +342,18 @@ export default function Game() {
           active={sideToMove !== null && sideToMove !== yourColor && !finished}
         />
         <div className="game__board" data-testid="game-board">
-          {view ? (
+          {isRbc && rbcView ? (
+            <RbcBoard
+              ownFen={rbcView.ownFen}
+              orientation={orientation}
+              phase={rbcView.phase}
+              lastSense={rbcView.lastSense}
+              lastCaptureSquare={rbcView.lastCaptureSquare}
+              interactive={rbcInteractive}
+              onSense={onSense}
+              onMove={onMove}
+            />
+          ) : view ? (
             <Board
               fen={view.fen}
               orientation={orientation}
@@ -296,7 +372,14 @@ export default function Game() {
       <aside className="game__side">
         <div className="game__panel">
           <p className="game__status" data-testid="game-status">
-            {result ?? (finished ? 'Game over' : yourTurn ? 'Your move' : 'Waiting for opponent')}
+            {result ??
+              (finished
+                ? 'Game over'
+                : yourTurn
+                  ? isRbc && rbcPhaseLabel
+                    ? `Your turn — ${rbcPhaseLabel}`
+                    : 'Your move'
+                  : 'Waiting for opponent')}
           </p>
           {game && (
             <p className="game__conn">
@@ -323,7 +406,26 @@ export default function Game() {
         <div className="game__panel">
           <h2>Controls</h2>
           <div className="game__controls">
-            {!finished && (
+            {!finished && isRbc && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => submit({ type: 'resign' })}
+                  data-testid="btn-resign"
+                >
+                  Resign
+                </button>
+                <button
+                  type="button"
+                  onClick={() => submit({ type: 'pass' })}
+                  disabled={!(yourTurn && rbcView?.phase === 'move')}
+                  data-testid="btn-pass"
+                >
+                  Pass
+                </button>
+              </>
+            )}
+            {!finished && !isRbc && (
               <>
                 <button
                   type="button"
@@ -394,22 +496,50 @@ export default function Game() {
           </div>
         </div>
 
-        <div className="game__panel">
-          <h2>Moves</h2>
-          {moves.length === 0 ? (
-            <p>No moves yet.</p>
-          ) : (
-            <ol className="game__moves" data-testid="game-moves">
-              {pairMoves(moves).map((pair) => (
-                <li key={pair.number} style={{ display: 'contents' }}>
-                  <span className="game__moves-num">{pair.number}.</span>
-                  <span>{pair.white ?? ''}</span>
-                  <span>{pair.black ?? ''}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
+        {isRbc ? (
+          <div className="game__panel">
+            <h2>Sense</h2>
+            <div data-testid="rbc-sense-panel">
+              {rbcView?.lastCaptureSquare && (
+                <p data-testid="rbc-last-capture">Piece captured on {rbcView.lastCaptureSquare}</p>
+              )}
+              {rbcView?.lastSense ? (
+                <>
+                  <p>Last sensed around {rbcView.lastSense.center}:</p>
+                  <ul className="game__sense-list" data-testid="rbc-sense-list">
+                    {rbcView.lastSense.squares
+                      .filter((s) => s.piece)
+                      .map((s) => (
+                        <li key={s.square}>
+                          {s.square}: {s.piece}
+                        </li>
+                      ))}
+                    {rbcView.lastSense.squares.every((s) => !s.piece) && <li>all empty</li>}
+                  </ul>
+                </>
+              ) : (
+                <p>No sense yet this turn.</p>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="game__panel">
+            <h2>Moves</h2>
+            {moves.length === 0 ? (
+              <p>No moves yet.</p>
+            ) : (
+              <ol className="game__moves" data-testid="game-moves">
+                {pairMoves(moves).map((pair) => (
+                  <li key={pair.number} style={{ display: 'contents' }}>
+                    <span className="game__moves-num">{pair.number}.</span>
+                    <span>{pair.white ?? ''}</span>
+                    <span>{pair.black ?? ''}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
 
         <div className="game__panel">
           <h2>Chat</h2>
