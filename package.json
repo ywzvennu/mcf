@@ -23,13 +23,13 @@
     "sync:api": "curl -fsS ${MCS_API_BASE:-http://127.0.0.1:8080}/openapi.json -o openapi.json && npm run gen:api"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.101.1",
+    "@tanstack/react-query": "^5.101.2",
     "react": "^19.2.7",
     "react-chessboard": "^5.10.0",
     "react-dom": "^19.2.7",
-    "react-router-dom": "^7.18.0",
-    "viem": "^2.53.1",
-    "wagmi": "^3.6.20",
+    "react-router-dom": "^7.18.1",
+    "viem": "^2.55.0",
+    "wagmi": "^3.7.1",
     "x402-fetch": "^1.2.0"
   },
   "devDependencies": {
@@ -37,17 +37,17 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
-    "@types/node": "^26.0.0",
+    "@types/node": "^26.1.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",
-    "@vitest/coverage-v8": "^4.1.9",
+    "@vitest/coverage-v8": "^4.1.10",
     "jsdom": "^29.1.1",
     "openapi-typescript": "7.13.0",
-    "oxlint": "^1.69.0",
-    "prettier": "^3.8.4",
+    "oxlint": "^1.73.0",
+    "prettier": "^3.9.4",
     "typescript": "~6.0.2",
-    "vite": "^8.1.0",
-    "vitest": "^4.1.9"
+    "vite": "^8.1.4",
+    "vitest": "^4.1.10"
   }
 }
