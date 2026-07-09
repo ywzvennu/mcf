@@ -181,4 +181,84 @@ describe('Board', () => {
     })
     expect(onMove).not.toHaveBeenCalled()
   })
+
+  it('offers exactly the promotion targets present in legalMoves (2 of 4)', async () => {
+    const onMove = vi.fn()
+    const user = userEvent.setup()
+    // Only queen and knight promotions are legal here.
+    const legal = ['e7e8q', 'e7e8n', 'e1e2']
+
+    render(<Board fen={PROMO_FEN} orientation="white" legalMoves={legal} onMove={onMove} />)
+
+    await user.click(getSquare('e7'))
+    await user.click(getSquare('e8'))
+
+    await screen.findByTestId('promotion-picker')
+    expect(screen.getByTestId('promote-q')).toBeInTheDocument()
+    expect(screen.getByTestId('promote-n')).toBeInTheDocument()
+    expect(screen.queryByTestId('promote-r')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('promote-b')).not.toBeInTheDocument()
+    // Forced promotion — no "don't promote" option.
+    expect(screen.queryByTestId('promote-none')).not.toBeInTheDocument()
+  })
+
+  it('does not render a pocket for standard chess (no hand)', () => {
+    render(<Board fen={START_FEN} orientation="white" legalMoves={['e2e4']} onMove={vi.fn()} />)
+    expect(screen.queryByTestId('pocket-white')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('pocket-black')).not.toBeInTheDocument()
+  })
+})
+
+// A crazyhouse position: kings only on the board, White holding a pawn and a
+// knight in hand, Black a pawn. White to move.
+const ZH_FEN = '4k3/8/8/8/8/8/8/4K3[PNp] w - - 0 1'
+
+describe('Board — hand / drops', () => {
+  it('renders a pocket for each side showing held pieces and counts', () => {
+    render(<Board fen={ZH_FEN} orientation="white" legalMoves={[]} onMove={vi.fn()} />)
+
+    expect(screen.getByTestId('pocket-white')).toBeInTheDocument()
+    expect(screen.getByTestId('pocket-black')).toBeInTheDocument()
+    // White holds a pawn and a knight; Black a pawn.
+    expect(screen.getByTestId('pocket-white-P')).toBeInTheDocument()
+    expect(screen.getByTestId('pocket-white-N')).toBeInTheDocument()
+    expect(screen.getByTestId('pocket-black-P')).toBeInTheDocument()
+    // Counts are shown.
+    expect(screen.getByTestId('pocket-white-P')).toHaveTextContent('×1')
+  })
+
+  it('drops a held piece via click → square, emitting the drop UCI', async () => {
+    const onMove = vi.fn()
+    const user = userEvent.setup()
+    const legal = ['P@e4', 'P@d4', 'N@f3', 'e1e2']
+
+    render(<Board fen={ZH_FEN} orientation="white" legalMoves={legal} onMove={onMove} />)
+
+    // Arm the pawn from the pocket, then click a legal drop square.
+    await user.click(screen.getByTestId('pocket-white-P'))
+    await user.click(getSquare('e4'))
+
+    expect(onMove).toHaveBeenCalledTimes(1)
+    expect(onMove).toHaveBeenCalledWith('P@e4')
+  })
+
+  it('does not drop onto a square the server did not offer', async () => {
+    const onMove = vi.fn()
+    const user = userEvent.setup()
+    const legal = ['P@e4', 'e1e2']
+
+    render(<Board fen={ZH_FEN} orientation="white" legalMoves={legal} onMove={onMove} />)
+
+    await user.click(screen.getByTestId('pocket-white-P'))
+    // e5 is not a legal drop target.
+    await user.click(getSquare('e5'))
+
+    expect(onMove).not.toHaveBeenCalled()
+  })
+
+  it('does not let the side-not-to-move drop (opponent pocket is disabled)', () => {
+    render(<Board fen={ZH_FEN} orientation="white" legalMoves={['P@e4']} onMove={vi.fn()} />)
+    // Black holds a pawn but it is White to move — the black pocket entry is disabled.
+    expect(screen.getByTestId('pocket-black-P')).toBeDisabled()
+  })
 })
