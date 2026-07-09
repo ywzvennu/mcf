@@ -14,9 +14,7 @@
   "paths": {
     "/auth/logout": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "summary": "`POST /auth/logout` — revoke the caller's current session token.",
         "operationId": "logout_doc",
         "responses": {
@@ -43,9 +41,7 @@
     },
     "/auth/nonce": {
       "get": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "summary": "`GET /auth/nonce` — issue a single-use SIWE challenge.",
         "operationId": "nonce_doc",
         "parameters": [
@@ -95,9 +91,7 @@
     },
     "/auth/verify": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "summary": "`POST /auth/verify` — verify a signed challenge and mint a session token.",
         "operationId": "verify_doc",
         "requestBody": {
@@ -156,9 +150,7 @@
     },
     "/challenges": {
       "get": {
-        "tags": [
-          "challenges"
-        ],
+        "tags": ["challenges"],
         "summary": "`GET /challenges` — list the caller's pending incoming and outgoing\nchallenges.",
         "operationId": "list_challenges_doc",
         "responses": {
@@ -190,9 +182,7 @@
         ]
       },
       "post": {
-        "tags": [
-          "challenges"
-        ],
+        "tags": ["challenges"],
         "summary": "`POST /challenges` — invite a specific opponent to a game.",
         "operationId": "create_challenge_doc",
         "requestBody": {
@@ -266,9 +256,7 @@
     },
     "/challenges/{id}": {
       "delete": {
-        "tags": [
-          "challenges"
-        ],
+        "tags": ["challenges"],
         "summary": "`DELETE /challenges/{id}` — cancel a pending challenge.",
         "operationId": "cancel_challenge_doc",
         "parameters": [
@@ -343,9 +331,7 @@
     },
     "/challenges/{id}/accept": {
       "post": {
-        "tags": [
-          "challenges"
-        ],
+        "tags": ["challenges"],
         "summary": "`POST /challenges/{id}/accept` — accept a challenge and create the game.",
         "operationId": "accept_challenge_doc",
         "parameters": [
@@ -420,9 +406,7 @@
     },
     "/challenges/{id}/decline": {
       "post": {
-        "tags": [
-          "challenges"
-        ],
+        "tags": ["challenges"],
         "summary": "`POST /challenges/{id}/decline` — decline a pending challenge.",
         "operationId": "decline_challenge_doc",
         "parameters": [
@@ -497,9 +481,7 @@
     },
     "/games": {
       "get": {
-        "tags": [
-          "games"
-        ],
+        "tags": ["games"],
         "summary": "`GET /games` — list the most recently created games (public).",
         "operationId": "list_games_doc",
         "parameters": [
@@ -531,9 +513,7 @@
     },
     "/games/{id}": {
       "get": {
-        "tags": [
-          "games"
-        ],
+        "tags": ["games"],
         "summary": "`GET /games/{id}` — fetch a single game record by id (public).",
         "operationId": "get_game_doc",
         "parameters": [
@@ -583,9 +563,7 @@
     },
     "/games/{id}/moves": {
       "get": {
-        "tags": [
-          "games"
-        ],
+        "tags": ["games"],
         "summary": "`GET /games/{id}/moves` — full action log ordered by ply (public).",
         "operationId": "get_moves_doc",
         "parameters": [
@@ -625,9 +603,7 @@
     },
     "/games/{id}/pgn": {
       "get": {
-        "tags": [
-          "games"
-        ],
+        "tags": ["games"],
         "summary": "`GET /games/{id}/pgn` — PGN export for board-style variants (public).",
         "operationId": "get_pgn_doc",
         "parameters": [
@@ -677,9 +653,7 @@
     },
     "/games/{id}/rematch": {
       "post": {
-        "tags": [
-          "challenges"
-        ],
+        "tags": ["challenges"],
         "summary": "`POST /games/{id}/rematch` — offer a rematch from a finished game.",
         "operationId": "rematch_game_doc",
         "parameters": [
@@ -754,9 +728,7 @@
     },
     "/health": {
       "get": {
-        "tags": [
-          "ops"
-        ],
+        "tags": ["ops"],
         "summary": "`GET /health` — liveness probe (documentation only; routed by `mcs-server`).",
         "operationId": "health_doc",
         "responses": {
@@ -775,9 +747,7 @@
     },
     "/leaderboard": {
       "get": {
-        "tags": [
-          "leaderboard"
-        ],
+        "tags": ["leaderboard"],
         "summary": "`GET /leaderboard` — paginated leaderboard for a `(variant, time_class)` (public).",
         "operationId": "leaderboard_doc",
         "parameters": [
@@ -848,9 +818,7 @@
     },
     "/metrics": {
       "get": {
-        "tags": [
-          "ops"
-        ],
+        "tags": ["ops"],
         "summary": "`GET /metrics` — Prometheus exposition (documentation only; routed by\n`mcs-server`).",
         "operationId": "metrics_doc",
         "responses": {
@@ -869,9 +837,7 @@
     },
     "/profile": {
       "get": {
-        "tags": [
-          "profile"
-        ],
+        "tags": ["profile"],
         "summary": "`GET /profile` — the authenticated caller's own profile.",
         "operationId": "my_profile_doc",
         "responses": {
@@ -903,9 +869,7 @@
         ]
       },
       "put": {
-        "tags": [
-          "profile"
-        ],
+        "tags": ["profile"],
         "summary": "`PUT /profile` — set or change the caller's username.",
         "operationId": "update_profile_doc",
         "requestBody": {
@@ -969,9 +933,7 @@
     },
     "/ready": {
       "get": {
-        "tags": [
-          "ops"
-        ],
+        "tags": ["ops"],
         "summary": "`GET /ready` — readiness probe (200 when DB and cluster reachable, else 503).",
         "operationId": "ready_doc",
         "responses": {
@@ -1000,9 +962,7 @@
     },
     "/seeks": {
       "get": {
-        "tags": [
-          "seeks"
-        ],
+        "tags": ["seeks"],
         "summary": "`GET /seeks` — browse the open-seek lobby (public).",
         "operationId": "list_seeks_doc",
         "responses": {
@@ -1019,9 +979,7 @@
         }
       },
       "post": {
-        "tags": [
-          "seeks"
-        ],
+        "tags": ["seeks"],
         "summary": "`POST /seeks` — post a seek; queue it or pair it into a game.",
         "operationId": "create_seek_doc",
         "requestBody": {
@@ -1088,9 +1046,7 @@
     },
     "/seeks/{id}": {
       "delete": {
-        "tags": [
-          "seeks"
-        ],
+        "tags": ["seeks"],
         "summary": "`DELETE /seeks/{id}` — cancel one of the caller's own open seeks.",
         "operationId": "cancel_seek_doc",
         "parameters": [
@@ -1155,9 +1111,7 @@
     },
     "/seeks/{id}/accept": {
       "post": {
-        "tags": [
-          "seeks"
-        ],
+        "tags": ["seeks"],
         "summary": "`POST /seeks/{id}/accept` — join an open seek directly, creating the game.",
         "operationId": "accept_seek_doc",
         "parameters": [
@@ -1232,9 +1186,7 @@
     },
     "/users/{id}": {
       "get": {
-        "tags": [
-          "profile"
-        ],
+        "tags": ["profile"],
         "summary": "`GET /users/{id}` — a user's public profile.",
         "operationId": "get_profile_doc",
         "parameters": [
@@ -1274,9 +1226,7 @@
     },
     "/users/{id}/rating-history": {
       "get": {
-        "tags": [
-          "profile"
-        ],
+        "tags": ["profile"],
         "summary": "`GET /users/{id}/rating-history` — a user's rating trail for a variant.",
         "operationId": "get_user_rating_history_doc",
         "parameters": [
@@ -1355,9 +1305,7 @@
     },
     "/users/{id}/ratings": {
       "get": {
-        "tags": [
-          "profile"
-        ],
+        "tags": ["profile"],
         "summary": "`GET /users/{id}/ratings` — a user's per-variant ratings.",
         "operationId": "get_user_ratings_doc",
         "parameters": [
@@ -1397,9 +1345,7 @@
     },
     "/users/{id}/stats": {
       "get": {
-        "tags": [
-          "profile"
-        ],
+        "tags": ["profile"],
         "summary": "`GET /users/{id}/stats` — a user's win/loss/draw record and performance\nrating, per `(variant, time_class)`.",
         "operationId": "get_user_stats_doc",
         "parameters": [
@@ -1467,9 +1413,7 @@
     },
     "/users/{id}/status": {
       "get": {
-        "tags": [
-          "profile"
-        ],
+        "tags": ["profile"],
         "summary": "`GET /users/{id}/status` — a user's real-time presence status.",
         "operationId": "get_user_status_doc",
         "parameters": [
@@ -1509,9 +1453,7 @@
     },
     "/variants": {
       "get": {
-        "tags": [
-          "variants"
-        ],
+        "tags": ["variants"],
         "summary": "`GET /variants` — list every registered game variant.",
         "operationId": "list_variants_doc",
         "responses": {
@@ -1538,9 +1480,7 @@
       "CancelSeekResponse": {
         "type": "object",
         "description": "Response body for a successful `DELETE /seeks/{id}`.",
-        "required": [
-          "cancelled"
-        ],
+        "required": ["cancelled"],
         "properties": {
           "cancelled": {
             "type": "string",
@@ -1584,10 +1524,7 @@
             "description": "When the challenge was created (RFC 3339, UTC)."
           },
           "game_id": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uuid",
             "description": "The game created on acceptance, if any."
           },
@@ -1671,10 +1608,7 @@
       "ChallengeListResponse": {
         "type": "object",
         "description": "Response body for `GET /challenges`: the caller's pending challenges, split\nby direction.",
-        "required": [
-          "incoming",
-          "outgoing"
-        ],
+        "required": ["incoming", "outgoing"],
         "properties": {
           "incoming": {
             "type": "array",
@@ -1695,38 +1629,22 @@
       "ChallengeStatus": {
         "type": "string",
         "description": "Mirror of [`mcs_domain::ChallengeStatus`] (`#[serde(rename_all = \"snake_case\")]`).",
-        "enum": [
-          "pending",
-          "accepted",
-          "declined",
-          "canceled"
-        ]
+        "enum": ["pending", "accepted", "declined", "canceled"]
       },
       "Color": {
         "type": "string",
         "description": "Mirror of [`mcs_core::Color`] (`#[serde(rename_all = \"lowercase\")]`).",
-        "enum": [
-          "white",
-          "black"
-        ]
+        "enum": ["white", "black"]
       },
       "ColorPreference": {
         "type": "string",
         "description": "Mirror of [`mcs_domain::ColorPreference`] (`#[serde(rename_all = \"snake_case\")]`).",
-        "enum": [
-          "white",
-          "black",
-          "random"
-        ]
+        "enum": ["white", "black", "random"]
       },
       "CreateChallengeRequest": {
         "type": "object",
         "description": "Request body for `POST /challenges`.\n\nThe opponent is named by Ethereum address; the server resolves (or creates)\nthe corresponding account. The `rated` and `color` fields default so a\nminimal request — just an opponent, a variant, and a time control — issues a\nrated challenge with a random colour for the challenger.",
-        "required": [
-          "opponent_address",
-          "variant_id",
-          "time_control"
-        ],
+        "required": ["opponent_address", "variant_id", "time_control"],
         "properties": {
           "color": {
             "$ref": "#/components/schemas/ColorPreference",
@@ -1753,11 +1671,7 @@
       "CreateSeekRequest": {
         "type": "object",
         "description": "Request body for `POST /seeks`.\n\nThe fields reuse the domain value objects directly, so an invalid time\ncontrol or colour preference is rejected at deserialization time with a\n**422 Unprocessable Entity** before the handler runs.",
-        "required": [
-          "variant_id",
-          "time_control",
-          "color_preference"
-        ],
+        "required": ["variant_id", "time_control", "color_preference"],
         "properties": {
           "color_preference": {
             "$ref": "#/components/schemas/ColorPreference",
@@ -1782,10 +1696,7 @@
           {
             "type": "object",
             "description": "No compatible seek was waiting; this one is now in the pool. The client\ncan later cancel it with `DELETE /seeks/{id}`.",
-            "required": [
-              "seek_id",
-              "status"
-            ],
+            "required": ["seek_id", "status"],
             "properties": {
               "seek_id": {
                 "type": "string",
@@ -1794,19 +1705,14 @@
               },
               "status": {
                 "type": "string",
-                "enum": [
-                  "queued"
-                ]
+                "enum": ["queued"]
               }
             }
           },
           {
             "type": "object",
             "description": "A compatible seek was found and a live game was created. The client\nshould open the game socket at `/ws/game/{game.id}`.",
-            "required": [
-              "game",
-              "status"
-            ],
+            "required": ["game", "status"],
             "properties": {
               "game": {
                 "$ref": "#/components/schemas/GameDto",
@@ -1814,9 +1720,7 @@
               },
               "status": {
                 "type": "string",
-                "enum": [
-                  "paired"
-                ]
+                "enum": ["paired"]
               }
             }
           }
@@ -1900,18 +1804,12 @@
       "GameLifecycle": {
         "type": "string",
         "description": "Mirror of [`mcs_domain::GameLifecycle`] (`#[serde(rename_all = \"snake_case\")]`).",
-        "enum": [
-          "created",
-          "active",
-          "finished"
-        ]
+        "enum": ["created", "active", "finished"]
       },
       "GameListResponse": {
         "type": "object",
         "description": "Response body for `GET /games`.",
-        "required": [
-          "games"
-        ],
+        "required": ["games"],
         "properties": {
           "games": {
             "type": "array",
@@ -1925,9 +1823,7 @@
       "HealthDoc": {
         "type": "object",
         "description": "Liveness response mirror for `GET /health` (`{\"status\":\"ok\"}`).",
-        "required": [
-          "status"
-        ],
+        "required": ["status"],
         "properties": {
           "status": {
             "type": "string",
@@ -1939,17 +1835,10 @@
       "LeaderboardEntry": {
         "type": "object",
         "description": "One ranked entry in a variant's leaderboard.",
-        "required": [
-          "rank",
-          "user_id",
-          "rating"
-        ],
+        "required": ["rank", "user_id", "rating"],
         "properties": {
           "address": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "The player's Ethereum address, if their account could be resolved.\nOmitted rather than failing the whole listing if a lookup misses."
           },
           "rank": {
@@ -1972,14 +1861,7 @@
       "LeaderboardResponse": {
         "type": "object",
         "description": "Response body for `GET /leaderboard`: a paginated slice of the top players.",
-        "required": [
-          "variant",
-          "time_class",
-          "entries",
-          "offset",
-          "limit",
-          "total"
-        ],
+        "required": ["variant", "time_class", "entries", "offset", "limit", "total"],
         "properties": {
           "entries": {
             "type": "array",
@@ -2019,31 +1901,20 @@
       "MoveEntry": {
         "type": "object",
         "description": "A single recorded action from a game's append-only log.\n\nOne entry corresponds to one half-move (ply). The `action` field is the\nraw, type-erased JSON payload recorded by the variant — it is forwarded\nverbatim so the endpoint works for every variant, including RBC\n(which includes `sense` actions alongside `move` actions).",
-        "required": [
-          "ply",
-          "player",
-          "action",
-          "created_at"
-        ],
+        "required": ["ply", "player", "action", "created_at"],
         "properties": {
           "action": {
             "$ref": "#/components/schemas/Action",
             "description": "The type-erased action payload, as defined by the variant."
           },
           "clock_black_ms": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64",
             "description": "Black's remaining clock in milliseconds when the action was recorded;\n`None` for untimed games.",
             "minimum": 0
           },
           "clock_white_ms": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64",
             "description": "White's remaining clock in milliseconds when the action was recorded;\n`None` for untimed games.",
             "minimum": 0
@@ -2068,10 +1939,7 @@
       "MovesResponse": {
         "type": "object",
         "description": "Response body for `GET /games/{id}/moves`.",
-        "required": [
-          "game_id",
-          "moves"
-        ],
+        "required": ["game_id", "moves"],
         "properties": {
           "game_id": {
             "type": "string",
@@ -2090,10 +1958,7 @@
       "NonceResponse": {
         "type": "object",
         "description": "Response body for `GET /auth/nonce`.",
-        "required": [
-          "message",
-          "challenge"
-        ],
+        "required": ["message", "challenge"],
         "properties": {
           "challenge": {
             "$ref": "#/components/schemas/ChallengeFields",
@@ -2108,10 +1973,7 @@
       "NotReadyDoc": {
         "type": "object",
         "description": "Documentation mirror of the readiness failure body.",
-        "required": [
-          "status",
-          "failed"
-        ],
+        "required": ["status", "failed"],
         "properties": {
           "failed": {
             "type": "string",
@@ -2128,12 +1990,7 @@
       "ProblemDetails": {
         "type": "object",
         "description": "The RFC 9457 `application/problem+json` error body returned by every handler.\n\nThis documents the shape produced by\n[`ApiError::into_response`](crate::error::ApiError). It is registered as a\ncomponent schema and referenced by the error responses on the paths below.",
-        "required": [
-          "type",
-          "title",
-          "status",
-          "detail"
-        ],
+        "required": ["type", "title", "status", "detail"],
         "properties": {
           "detail": {
             "type": "string",
@@ -2162,12 +2019,7 @@
       "ProfileDto": {
         "type": "object",
         "description": "A user's **public** profile.\n\nDeliberately a narrow projection of [`User`]: it exposes only the address,\nthe optional username, the creation time, and the real-time `online` flag\n(see [`crate::presence::PresenceTracker`]). No session, nonce, or other\nsensitive state is ever included.\n\n# Online flag\n\n`online` is `true` when the user made an authenticated REST or WebSocket\nrequest within the configured TTL on **this** node. In a multi-node\ndeployment a user may appear offline here while being active on another\nnode; a Redis-backed [`PresenceTracker`](crate::presence::PresenceTracker)\nis the cross-node upgrade path.",
-        "required": [
-          "id",
-          "address",
-          "created_at",
-          "online"
-        ],
+        "required": ["id", "address", "created_at", "online"],
         "properties": {
           "address": {
             "type": "string",
@@ -2188,10 +2040,7 @@
             "description": "Whether the user is currently online (seen within the configured TTL)."
           },
           "username": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "The user's optional display name."
           }
         }
@@ -2199,11 +2048,7 @@
       "RatingDto": {
         "type": "object",
         "description": "A player's Glicko-2 rating, as exposed on the wire.\n\nA thin projection of the domain [`Rating`]: the three Glicko-2 parameters,\nflattened so a client can render \"1500 ± 350\" without reaching into a nested\nobject's internals.",
-        "required": [
-          "value",
-          "deviation",
-          "volatility"
-        ],
+        "required": ["value", "deviation", "volatility"],
         "properties": {
           "deviation": {
             "type": "number",
@@ -2225,12 +2070,7 @@
       "RatingHistoryEntryDto": {
         "type": "object",
         "description": "One snapshot in a user's rating history.",
-        "required": [
-          "value",
-          "deviation",
-          "game_id",
-          "created_at"
-        ],
+        "required": ["value", "deviation", "game_id", "created_at"],
         "properties": {
           "created_at": {
             "type": "string",
@@ -2257,12 +2097,7 @@
       "RatingHistoryResponse": {
         "type": "object",
         "description": "Response body for `GET /users/{id}/rating-history`.",
-        "required": [
-          "user_id",
-          "variant_id",
-          "time_class",
-          "entries"
-        ],
+        "required": ["user_id", "variant_id", "time_class", "entries"],
         "properties": {
           "entries": {
             "type": "array",
@@ -2289,9 +2124,7 @@
       "ReadyDoc": {
         "type": "object",
         "description": "Documentation mirror of the readiness success body (`{\"status\":\"ready\"}`).",
-        "required": [
-          "status"
-        ],
+        "required": ["status"],
         "properties": {
           "status": {
             "type": "string",
@@ -2303,12 +2136,7 @@
       "RecordDto": {
         "type": "object",
         "description": "A win/loss/draw tally with a derived total.",
-        "required": [
-          "wins",
-          "losses",
-          "draws",
-          "total"
-        ],
+        "required": ["wins", "losses", "draws", "total"],
         "properties": {
           "draws": {
             "type": "integer",
@@ -2339,15 +2167,10 @@
       "SeekCreatorDto": {
         "type": "object",
         "description": "The creator of an open seek, as exposed in the lobby listing.\n\nThe `user_id` is always present; the `address` is resolved best-effort over\nthe user store and omitted (rather than failing the whole listing) when the\naccount cannot be looked up — mirroring how [`LeaderboardEntry`] treats a\nmissing account.",
-        "required": [
-          "user_id"
-        ],
+        "required": ["user_id"],
         "properties": {
           "address": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "The creator's Ethereum address, if it could be resolved."
           },
           "user_id": {
@@ -2405,9 +2228,7 @@
       "SeekListResponse": {
         "type": "object",
         "description": "Response body for `GET /seeks`: the open-seek lobby.",
-        "required": [
-          "seeks"
-        ],
+        "required": ["seeks"],
         "properties": {
           "seeks": {
             "type": "array",
@@ -2421,14 +2242,7 @@
       "StatsCategoryDto": {
         "type": "object",
         "description": "One `(variant, time_class)` category in a user's statistics.",
-        "required": [
-          "variant_id",
-          "time_class",
-          "wins",
-          "losses",
-          "draws",
-          "total"
-        ],
+        "required": ["variant_id", "time_class", "wins", "losses", "draws", "total"],
         "properties": {
           "draws": {
             "type": "integer",
@@ -2443,10 +2257,7 @@
             "minimum": 0
           },
           "performance_rating": {
-            "type": [
-              "integer",
-              "null"
-            ],
+            "type": ["integer", "null"],
             "format": "int64",
             "description": "The **performance rating** for this category, rounded to an integer, or\n`null` when the category has no rated games to compute it from.\n\nComputed as `round(avg(opponent_rating) + 400 * (wins - losses) /\ngames)` over this category's **rated** games. Each opponent's rating is\ntheir **current** `(variant, time_class)` rating (the live value at the\ntime of the request, defaulting to the Glicko-2 seed when the opponent\nhas never been rated in this bucket) — a deliberate, cheap approximation\nover reconstructing the historical rating each game was played at."
           },
@@ -2477,11 +2288,7 @@
           {
             "type": "object",
             "description": "A shared real-time clock with optional per-move increment.",
-            "required": [
-              "initial_secs",
-              "increment_secs",
-              "type"
-            ],
+            "required": ["initial_secs", "increment_secs", "type"],
             "properties": {
               "increment_secs": {
                 "type": "integer",
@@ -2497,19 +2304,14 @@
               },
               "type": {
                 "type": "string",
-                "enum": [
-                  "real_time"
-                ]
+                "enum": ["real_time"]
               }
             }
           },
           {
             "type": "object",
             "description": "Days-per-move correspondence pacing.",
-            "required": [
-              "days_per_move",
-              "type"
-            ],
+            "required": ["days_per_move", "type"],
             "properties": {
               "days_per_move": {
                 "type": "integer",
@@ -2519,24 +2321,18 @@
               },
               "type": {
                 "type": "string",
-                "enum": [
-                  "correspondence"
-                ]
+                "enum": ["correspondence"]
               }
             }
           },
           {
             "type": "object",
             "description": "No time limit at all.",
-            "required": [
-              "type"
-            ],
+            "required": ["type"],
             "properties": {
               "type": {
                 "type": "string",
-                "enum": [
-                  "unlimited"
-                ]
+                "enum": ["unlimited"]
               }
             }
           }
@@ -2546,9 +2342,7 @@
       "UpdateProfileRequest": {
         "type": "object",
         "description": "Request body for `PUT /profile`: the new display name for the caller.",
-        "required": [
-          "username"
-        ],
+        "required": ["username"],
         "properties": {
           "username": {
             "type": "string",
@@ -2559,12 +2353,7 @@
       "UserRatingDto": {
         "type": "object",
         "description": "One `(variant, time_class)` rating in the per-user ratings listing.",
-        "required": [
-          "variant_id",
-          "time_class",
-          "rating",
-          "provisional"
-        ],
+        "required": ["variant_id", "time_class", "rating", "provisional"],
         "properties": {
           "provisional": {
             "type": "boolean",
@@ -2587,10 +2376,7 @@
       "UserRatingsResponse": {
         "type": "object",
         "description": "Response body for `GET /users/{id}/ratings`.",
-        "required": [
-          "user_id",
-          "ratings"
-        ],
+        "required": ["user_id", "ratings"],
         "properties": {
           "ratings": {
             "type": "array",
@@ -2609,11 +2395,7 @@
       "UserStatsResponse": {
         "type": "object",
         "description": "Response body for `GET /users/{id}/stats`.",
-        "required": [
-          "user_id",
-          "overall",
-          "categories"
-        ],
+        "required": ["user_id", "overall", "categories"],
         "properties": {
           "categories": {
             "type": "array",
@@ -2636,15 +2418,10 @@
       "UserStatusResponse": {
         "type": "object",
         "description": "Response body for `GET /users/{id}/status`.\n\nReports whether a user is currently online and when they were last seen.\n`online` is derived from the configured TTL (see\n[`AppState::online_ttl`](crate::state::AppState::online_ttl)).",
-        "required": [
-          "online"
-        ],
+        "required": ["online"],
         "properties": {
           "last_seen": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date-time",
             "description": "The most recent instant the user made an authenticated request on this\nnode. `null` if this user has never been seen."
           },
@@ -2657,13 +2434,7 @@
       "VariantDto": {
         "type": "object",
         "description": "A single variant entry in the `GET /variants` response.\n\nThe `id` is the stable, machine-facing key used in seek requests; the\n`display_name` is a human-readable label suitable for UI elements. The\nremaining fields are render-oriented metadata sourced from the variant's\nfactory ([`mcs_core::VariantMetadata`]) so a client can draw the board without\nknowing the underlying rules engine.",
-        "required": [
-          "id",
-          "display_name",
-          "board_width",
-          "board_height",
-          "has_hand"
-        ],
+        "required": ["id", "display_name", "board_width", "board_height", "has_hand"],
         "properties": {
           "board_height": {
             "type": "integer",
@@ -2682,10 +2453,7 @@
             "description": "A human-readable label for the variant (e.g. `\"Standard Chess\"`)."
           },
           "family": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "A coarse family / piece-set hint, when the variant exposes one. Currently\nalways `null` (the rules engine carries no family taxonomy yet)."
           },
           "has_hand": {
@@ -2697,10 +2465,7 @@
             "description": "The stable, machine-facing identifier (e.g. `\"standard\"`, `\"chess960\"`)."
           },
           "start_fen": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "description": "The starting position in the variant's FEN dialect, when known."
           }
         }
@@ -2708,9 +2473,7 @@
       "VariantListResponse": {
         "type": "object",
         "description": "Response body for `GET /variants`.",
-        "required": [
-          "variants"
-        ],
+        "required": ["variants"],
         "properties": {
           "variants": {
             "type": "array",
@@ -2724,10 +2487,7 @@
       "VerifyRequest": {
         "type": "object",
         "description": "Request body for `POST /auth/verify`.",
-        "required": [
-          "message",
-          "signature"
-        ],
+        "required": ["message", "signature"],
         "properties": {
           "message": {
             "type": "string",
@@ -2742,11 +2502,7 @@
       "VerifyResponse": {
         "type": "object",
         "description": "Response body for `POST /auth/verify`.",
-        "required": [
-          "token",
-          "user_id",
-          "address"
-        ],
+        "required": ["token", "user_id", "address"],
         "properties": {
           "address": {
             "type": "string",
