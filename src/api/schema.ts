@@ -236,7 +236,7 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** `GET /leaderboard` — top-rated players for a variant (public). */
+    /** `GET /leaderboard` — paginated leaderboard for a `(variant, time_class)` (public). */
     get: operations['leaderboard_doc']
     put?: never
     post?: never
@@ -396,6 +396,26 @@ export interface paths {
     }
     /** `GET /users/{id}/ratings` — a user's per-variant ratings. */
     get: operations['get_user_ratings_doc']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/users/{id}/stats': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * `GET /users/{id}/stats` — a user's win/loss/draw record and performance
+     *     rating, per `(variant, time_class)`.
+     */
+    get: operations['get_user_stats_doc']
     put?: never
     post?: never
     delete?: never
@@ -703,6 +723,13 @@ export interface components {
        *     Omitted rather than failing the whole listing if a lookup misses.
        */
       address?: string | null
+      /**
+       * Format: int64
+       * @description The 1-based rank within the full leaderboard. The first entry on page 1
+       *     has `rank = 1`; the first entry on a page fetched with `offset = 50`
+       *     has `rank = 51`.
+       */
+      rank: number
       /** @description The player's current rating for the requested variant. */
       rating: components['schemas']['RatingDto']
       /**
@@ -711,10 +738,32 @@ export interface components {
        */
       user_id: string
     }
-    /** @description Response body for `GET /leaderboard`: the top players, highest-rated first. */
+    /** @description Response body for `GET /leaderboard`: a paginated slice of the top players. */
     LeaderboardResponse: {
-      /** @description The ranked players, ordered by rating descending. */
+      /** @description The ranked players on this page, ordered by rating descending. */
       entries: components['schemas']['LeaderboardEntry'][]
+      /**
+       * Format: int32
+       * @description The effective page size (the clamped `limit` value), echoed back.
+       */
+      limit: number
+      /**
+       * Format: int32
+       * @description The zero-based offset supplied (or defaulted to `0`), echoed back.
+       */
+      offset: number
+      /**
+       * @description The time class this leaderboard is for (the resolved value, which is
+       *     [`DEFAULT_TIME_CLASS`] when the request omitted it).
+       */
+      time_class: string
+      /**
+       * Format: int64
+       * @description The total number of players with a rating in this `(variant,
+       *     time_class)`. Use this together with `offset` and `limit` to compute
+       *     whether a next page exists: `offset + limit < total`.
+       */
+      total: number
       /** @description The variant this leaderboard is for, echoed back from the request. */
       variant: string
     }
@@ -904,6 +953,11 @@ export interface components {
       /** @description The snapshots, most-recent-first. */
       entries: components['schemas']['RatingHistoryEntryDto'][]
       /**
+       * @description The time class the history is for, echoed back (the resolved value, which
+       *     is [`DEFAULT_TIME_CLASS`] when the request omitted it).
+       */
+      time_class: string
+      /**
        * Format: uuid
        * @description The user this history belongs to.
        */
@@ -918,6 +972,30 @@ export interface components {
        * @example ready
        */
       status: string
+    }
+    /** @description A win/loss/draw tally with a derived total. */
+    RecordDto: {
+      /**
+       * Format: int32
+       * @description Games drawn (the outcome has no winner).
+       */
+      draws: number
+      /**
+       * Format: int32
+       * @description Games the user lost (the winner is the opposing colour).
+       */
+      losses: number
+      /**
+       * Format: int32
+       * @description `wins + losses + draws`. Aborted / no-outcome games are excluded
+       *     entirely, so they never count here.
+       */
+      total: number
+      /**
+       * Format: int32
+       * @description Games the user won (the outcome's winner is the user's colour).
+       */
+      wins: number
     }
     /**
      * @description The creator of an open seek, as exposed in the lobby listing.
@@ -970,6 +1048,49 @@ export interface components {
       /** @description The seeks currently awaiting an opponent, in no guaranteed order. */
       seeks: components['schemas']['SeekDto'][]
     }
+    /** @description One `(variant, time_class)` category in a user's statistics. */
+    StatsCategoryDto: {
+      /**
+       * Format: int32
+       * @description Games drawn in this category.
+       */
+      draws: number
+      /**
+       * Format: int32
+       * @description Games the user lost in this category.
+       */
+      losses: number
+      /**
+       * Format: int64
+       * @description The **performance rating** for this category, rounded to an integer, or
+       *     `null` when the category has no rated games to compute it from.
+       *
+       *     Computed as `round(avg(opponent_rating) + 400 * (wins - losses) /
+       *     games)` over this category's **rated** games. Each opponent's rating is
+       *     their **current** `(variant, time_class)` rating (the live value at the
+       *     time of the request, defaulting to the Glicko-2 seed when the opponent
+       *     has never been rated in this bucket) — a deliberate, cheap approximation
+       *     over reconstructing the historical rating each game was played at.
+       */
+      performance_rating?: number | null
+      /**
+       * @description The time class this category is for (e.g. `"blitz"`), derived from each
+       *     game's time control.
+       */
+      time_class: string
+      /**
+       * Format: int32
+       * @description `wins + losses + draws` for this category.
+       */
+      total: number
+      /** @description The variant this category is for (e.g. `"standard"`). */
+      variant_id: string
+      /**
+       * Format: int32
+       * @description Games the user won in this category.
+       */
+      wins: number
+    }
     /**
      * @description Mirror of [`mcs_domain::TimeControl`]
      *     (`#[serde(tag = "type", rename_all = "snake_case")]`).
@@ -1017,7 +1138,7 @@ export interface components {
        */
       username: string
     }
-    /** @description One variant's rating in the per-user ratings listing. */
+    /** @description One `(variant, time_class)` rating in the per-user ratings listing. */
     UserRatingDto: {
       /**
        * @description Whether the rating is **provisional** — its deviation is still above the
@@ -1027,16 +1148,43 @@ export interface components {
       provisional: boolean
       /** @description The Glicko-2 rating itself. */
       rating: components['schemas']['RatingDto']
+      /**
+       * @description The time class this rating is for (e.g. `"blitz"`). Ratings are kept per
+       *     `(variant, time_class)`, so a player may hold several ratings per variant.
+       */
+      time_class: string
       /** @description The variant this rating is for (e.g. `"standard"`). */
       variant_id: string
     }
     /** @description Response body for `GET /users/{id}/ratings`. */
     UserRatingsResponse: {
-      /** @description One entry per variant the user has a rating in, ordered by variant id. */
+      /**
+       * @description One entry per `(variant, time_class)` the user has a rating in, ordered
+       *     by variant id then time class.
+       */
       ratings: components['schemas']['UserRatingDto'][]
       /**
        * Format: uuid
        * @description The user these ratings belong to.
+       */
+      user_id: string
+    }
+    /** @description Response body for `GET /users/{id}/stats`. */
+    UserStatsResponse: {
+      /**
+       * @description One entry per `(variant, time_class)` the user has a finished game in,
+       *     narrowed by the optional `variant`/`time_class` filters, ordered by
+       *     variant id then time class.
+       */
+      categories: components['schemas']['StatsCategoryDto'][]
+      /**
+       * @description The aggregate win/loss/draw tally across **all** of the user's finished
+       *     games, irrespective of any `variant`/`time_class` filter.
+       */
+      overall: components['schemas']['RecordDto']
+      /**
+       * Format: uuid
+       * @description The user these statistics belong to.
        */
       user_id: string
     }
@@ -1061,13 +1209,39 @@ export interface components {
      * @description A single variant entry in the `GET /variants` response.
      *
      *     The `id` is the stable, machine-facing key used in seek requests; the
-     *     `display_name` is a human-readable label suitable for UI elements.
+     *     `display_name` is a human-readable label suitable for UI elements. The
+     *     remaining fields are render-oriented metadata sourced from the variant's
+     *     factory ([`mcs_core::VariantMetadata`]) so a client can draw the board without
+     *     knowing the underlying rules engine.
      */
     VariantDto: {
+      /**
+       * Format: int32
+       * @description The number of ranks (board height), in squares.
+       */
+      board_height: number
+      /**
+       * Format: int32
+       * @description The number of files (board width), in squares — `8` for ordinary chess,
+       *     `9` for Shogi/Xiangqi, and so on.
+       */
+      board_width: number
       /** @description A human-readable label for the variant (e.g. `"Standard Chess"`). */
       display_name: string
+      /**
+       * @description A coarse family / piece-set hint, when the variant exposes one. Currently
+       *     always `null` (the rules engine carries no family taxonomy yet).
+       */
+      family?: string | null
+      /**
+       * @description Whether the variant has a persistent hand and piece drops (Crazyhouse and
+       *     the shogi family); a client renders a pocket / drop control when set.
+       */
+      has_hand: boolean
       /** @description The stable, machine-facing identifier (e.g. `"standard"`, `"chess960"`). */
       id: string
+      /** @description The starting position in the variant's FEN dialect, when known. */
+      start_fen?: string | null
     }
     /** @description Response body for `GET /variants`. */
     VariantListResponse: {
@@ -1717,7 +1891,11 @@ export interface operations {
       query: {
         /** @description The variant to rank (e.g. "standard"). Required. */
         variant: string
-        /** @description Max entries (clamped to 200; default 20). */
+        /** @description Time class to rank (bullet|blitz|rapid|classical|correspondence; default blitz). */
+        time_class?: string
+        /** @description Zero-based starting rank (default 0). */
+        offset?: number
+        /** @description Max entries per page (clamped to 200; default 50). */
         limit?: number
       }
       header?: never
@@ -1726,13 +1904,22 @@ export interface operations {
     }
     requestBody?: never
     responses: {
-      /** @description Ranked players, highest-rated first. */
+      /** @description One page of ranked players, highest-rated first, with total count. */
       200: {
         headers: {
           [name: string]: unknown
         }
         content: {
           'application/json': components['schemas']['LeaderboardResponse']
+        }
+      }
+      /** @description Unknown time class. */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ProblemDetails']
         }
       }
     }
@@ -2090,6 +2277,8 @@ export interface operations {
       query: {
         /** @description The variant to report (e.g. "standard"). Required. */
         variant: string
+        /** @description Time class to report (bullet|blitz|rapid|classical|correspondence; default blitz). */
+        time_class?: string
         /** @description Max snapshots (clamped to 200; default 50). */
         limit?: number
       }
@@ -2113,6 +2302,15 @@ export interface operations {
       }
       /** @description No such user. */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ProblemDetails']
+        }
+      }
+      /** @description Unknown time class. */
+      422: {
         headers: {
           [name: string]: unknown
         }
@@ -2145,6 +2343,52 @@ export interface operations {
       }
       /** @description No such user. */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ProblemDetails']
+        }
+      }
+    }
+  }
+  get_user_stats_doc: {
+    parameters: {
+      query?: {
+        /** @description Optional variant filter (e.g. "standard"). Narrows the returned categories. */
+        variant?: string
+        /** @description Optional time-class filter (bullet|blitz|rapid|classical|correspondence). Narrows the returned categories. */
+        time_class?: string
+      }
+      header?: never
+      path: {
+        /** @description User id (UUID). */
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Overall W/L/D plus per-category tallies and performance ratings. */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UserStatsResponse']
+        }
+      }
+      /** @description No such user. */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ProblemDetails']
+        }
+      }
+      /** @description Unknown time class. */
+      422: {
         headers: {
           [name: string]: unknown
         }

@@ -73,8 +73,14 @@ const MOCK_SESSION = {
 
 const MOCK_VARIANTS = {
   variants: [
-    { id: 'standard', display_name: 'Standard' },
-    { id: 'crazyhouse', display_name: 'Crazyhouse' },
+    { id: 'standard', display_name: 'Standard', board_width: 8, board_height: 8, has_hand: false },
+    {
+      id: 'crazyhouse',
+      display_name: 'Crazyhouse',
+      board_width: 8,
+      board_height: 8,
+      has_hand: true,
+    },
   ],
 }
 

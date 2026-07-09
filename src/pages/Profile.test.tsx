@@ -69,11 +69,13 @@ const RATINGS = {
   ratings: [
     {
       variant_id: 'standard',
+      time_class: 'blitz',
       rating: { value: 1620.5, deviation: 80, volatility: 0.06 },
       provisional: false,
     },
     {
       variant_id: 'crazyhouse',
+      time_class: 'blitz',
       rating: { value: 1450.2, deviation: 130, volatility: 0.06 },
       provisional: true,
     },
@@ -83,6 +85,7 @@ const RATINGS = {
 const HISTORY = {
   user_id: 'user-1',
   variant_id: 'standard',
+  time_class: 'blitz',
   entries: [
     { value: 1600, deviation: 90, game_id: 'g1', created_at: '2026-01-02T00:00:00Z' },
     { value: 1620, deviation: 85, game_id: 'g2', created_at: '2026-01-03T00:00:00Z' },
@@ -186,6 +189,7 @@ describe('Profile rating history', () => {
     mocked.getUserRatingHistory.mockResolvedValue({
       user_id: 'user-1',
       variant_id: 'standard',
+      time_class: 'blitz',
       entries: [],
     })
     renderOwnProfile()

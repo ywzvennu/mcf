@@ -19,19 +19,37 @@ beforeEach(() => {
   vi.clearAllMocks()
   mocked.getVariants.mockResolvedValue({
     variants: [
-      { id: 'standard', display_name: 'Standard' },
-      { id: 'crazyhouse', display_name: 'Crazyhouse' },
+      {
+        id: 'standard',
+        display_name: 'Standard',
+        board_width: 8,
+        board_height: 8,
+        has_hand: false,
+      },
+      {
+        id: 'crazyhouse',
+        display_name: 'Crazyhouse',
+        board_width: 8,
+        board_height: 8,
+        has_hand: true,
+      },
     ],
   })
   mocked.getLeaderboard.mockResolvedValue({
     variant: 'standard',
+    time_class: 'blitz',
+    offset: 0,
+    limit: 50,
+    total: 2,
     entries: [
       {
+        rank: 1,
         user_id: 'u1',
         address: '0x1111111111111111111111111111111111111111',
         rating: { value: 1842.4, deviation: 50, volatility: 0.06 },
       },
       {
+        rank: 2,
         user_id: 'u2',
         address: '0x2222222222222222222222222222222222222222',
         rating: { value: 1610.9, deviation: 60, volatility: 0.06 },
