@@ -10,10 +10,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { acceptSeek, cancelSeek, createSeek, getVariants, listSeeks } from '../api/client'
+import { acceptSeek, cancelSeek, getVariants, listSeeks } from '../api/client'
 import type { ColorPreference, TimeControl } from '../api/types'
 import { useAuth } from '../auth'
 import { VariantCombobox } from '../components/VariantCombobox'
+import { useCreateSeek } from '../payments/useCreateSeek'
 import './Lobby.css'
 
 // ---------------------------------------------------------------------------
@@ -62,6 +63,7 @@ function CreateSeekForm({ variantIds }: { variantIds: { id: string; display_name
   const { session, login } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { createSeek, isPaying } = useCreateSeek()
 
   const [variantId, setVariantId] = useState<string>(variantIds[0]?.id ?? '')
   const [tcIndex, setTcIndex] = useState<number>(0)
@@ -179,8 +181,14 @@ function CreateSeekForm({ variantIds }: { variantIds: { id: string; display_name
         disabled={mutation.isPending}
         data-testid="seek-submit"
       >
-        {mutation.isPending ? 'Posting…' : 'Post seek'}
+        {isPaying ? 'Confirm in wallet…' : mutation.isPending ? 'Posting…' : 'Post seek'}
       </button>
+
+      {isPaying && (
+        <p className="lobby__msg lobby__msg--info" data-testid="seek-paying-msg">
+          Payment required — confirm the transaction in your wallet to post this seek.
+        </p>
+      )}
 
       {formMsg && (
         <p

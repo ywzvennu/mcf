@@ -212,6 +212,33 @@ describe('createSeek', () => {
     expect(result.status).toBe('queued')
   })
 
+  it('routes the POST through a provided fetchImpl (x402 pay-and-retry)', async () => {
+    setToken('tok')
+    // A global fetch that must NOT be used when a fetchImpl is supplied.
+    mockFetch(500, { boom: true })
+    const paidFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: '200',
+      headers: { get: () => 'application/json' },
+      json: () => Promise.resolve({ status: 'queued', seek_id: 'paid-seek' }),
+      text: () => Promise.resolve(JSON.stringify({ status: 'queued', seek_id: 'paid-seek' })),
+    })
+    const result = await createSeek(
+      { variant_id: 'standard', time_control: { type: 'unlimited' }, color_preference: 'random' },
+      paidFetch,
+    )
+    expect(paidFetch).toHaveBeenCalledTimes(1)
+    expect(fetch).not.toHaveBeenCalled()
+    const [url, init] = paidFetch.mock.calls[0]
+    expect(url).toContain('/seeks')
+    expect((init as RequestInit).method).toBe('POST')
+    expect(((init as RequestInit).headers as Record<string, string>)['Authorization']).toBe(
+      'Bearer tok',
+    )
+    expect(result.status).toBe('queued')
+  })
+
   it('POST /seeks returns paired with game', async () => {
     setToken('tok')
     const game = {
