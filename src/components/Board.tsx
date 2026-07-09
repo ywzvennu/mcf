@@ -13,6 +13,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { Chessboard } from 'react-chessboard'
+import { deriveBoardDimensions, isPromotion, parseUci } from './boardGeometry'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -49,24 +50,6 @@ export interface BoardProps {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Parse a UCI string into its from/to squares and optional promotion piece. */
-function parseUci(uci: string): { from: string; to: string; promo: string | null } {
-  return {
-    from: uci.slice(0, 2),
-    to: uci.slice(2, 4),
-    promo: uci.length === 5 ? uci[4] : null,
-  }
-}
-
-/**
- * Return true when moving a piece from `from` to `to` is a pawn promotion
- * according to the legal-move list.  We detect it by the presence of a
- * promotion suffix in any legal move that shares the same from/to pair.
- */
-function isPromotion(from: string, to: string, legalMoves: string[]): boolean {
-  return legalMoves.some((m) => m.length === 5 && m.startsWith(from + to))
-}
 
 // Highlight colours (semi-transparent, so they sit on top of the board colours)
 const LAST_MOVE_STYLE: React.CSSProperties = { backgroundColor: 'rgba(255, 214, 10, 0.4)' }
@@ -183,12 +166,18 @@ export function Board({
   const { legalFromSquares, legalTargetsFrom } = useMemo(() => {
     const targetsFrom = new Map<string, Set<string>>()
     for (const move of legalMoves) {
-      const { from, to } = parseUci(move)
+      const parsed = parseUci(move)
+      if (!parsed) continue // skip drops / non-board moves (e.g. "P@e4")
+      const { from, to } = parsed
       if (!targetsFrom.has(from)) targetsFrom.set(from, new Set())
       targetsFrom.get(from)!.add(to)
     }
     return { legalFromSquares: new Set(targetsFrom.keys()), legalTargetsFrom: targetsFrom }
   }, [legalMoves])
+
+  // Board geometry derived from the FEN, so non-8×8 variants (Shogi, Xiangqi,
+  // large-board fairy variants) render with the correct number of squares.
+  const { rows, cols } = useMemo(() => deriveBoardDimensions(fen), [fen])
 
   // ── Square highlight styles ────────────────────────────────────────────────
 
@@ -196,10 +185,10 @@ export function Board({
     const styles: Record<string, React.CSSProperties> = {}
 
     // Last-move highlights
-    if (lastMove && lastMove.length >= 4) {
-      const { from, to } = parseUci(lastMove)
-      styles[from] = { ...LAST_MOVE_STYLE }
-      styles[to] = { ...LAST_MOVE_STYLE }
+    const lastParsed = lastMove ? parseUci(lastMove) : null
+    if (lastParsed) {
+      styles[lastParsed.from] = { ...LAST_MOVE_STYLE }
+      styles[lastParsed.to] = { ...LAST_MOVE_STYLE }
     }
 
     // Selected square and its legal targets
@@ -324,6 +313,8 @@ export function Board({
         options={{
           position: fen,
           boardOrientation: orientation,
+          chessboardRows: rows,
+          chessboardColumns: cols,
           squareStyles: squareStyles,
           allowDragging: interactive,
           allowDrawingArrows: false,
