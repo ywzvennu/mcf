@@ -124,6 +124,22 @@ export interface PocketContents {
 export type PieceColor = 'white' | 'black'
 
 /**
+ * mcr marks a promoted shogi piece with a `+` prefix on its FEN letter (e.g.
+ * `"+R"` for a Dragon King), but react-chessboard keys every piece by a single
+ * character.  We fold each promoted role onto a spare letter — one unused by
+ * shogi's own placement (`P L N S G K R B`) — so the renderer can key a distinct
+ * promoted glyph off it.  Base role letter → spare render letter.
+ */
+export const SHOGI_PROMOTED_LETTERS: Record<string, string> = {
+  R: 'D', // Dragon King (+R)
+  B: 'H', // Dragon Horse (+B)
+  S: 'E', // promoted Silver (+S)
+  N: 'Y', // promoted Knight (+N)
+  L: 'T', // promoted Lance (+L)
+  P: 'Z', // Tokin (+P)
+}
+
+/**
  * Reduce a drop role token to its base upper-case letter, dropping any
  * `+`/`*`/`=`/`~` modifier prefix (e.g. `"+S"` → `"S"`).  This is the key both
  * the pocket UI and the legal-drop map share, so a held piece lines up with the
@@ -183,17 +199,29 @@ export function sideToMoveFromFen(fen: string): PieceColor | null {
  * The board placement to hand to react-chessboard's renderer: the FEN's
  * piece-placement field with the `[...]` pocket and the promotion markers
  * (`+`/`*`/`=`/`~`) stripped, so its char-by-char parser sees one clean letter
- * per square (a promoted piece falls back to its base glyph rather than
- * corrupting the rank).
+ * per square.
+ *
+ * For the `"shogi"` family a promoted piece (`+X`) is instead rewritten to its
+ * spare render letter (see {@link SHOGI_PROMOTED_LETTERS}), case-preserved, so
+ * the board can show a distinct promoted glyph rather than the base one.  Every
+ * other family (and any unrecognised promotion) falls back to the base letter.
  */
-export function boardPlacementForRender(fen: string): string {
-  const placement = fen.split(/\s+/)[0] ?? ''
-  return placement.replace(/\[[^\]]*\]/g, '').replace(/[+*=~]/g, '')
+export function boardPlacementForRender(fen: string, family?: string | null): string {
+  const placement = (fen.split(/\s+/)[0] ?? '').replace(/\[[^\]]*\]/g, '')
+  if (family === 'shogi') {
+    const substituted = placement.replace(/\+([A-Za-z])/g, (_match, ch: string) => {
+      const spare = SHOGI_PROMOTED_LETTERS[ch.toUpperCase()]
+      if (!spare) return ch
+      return ch === ch.toLowerCase() ? spare.toLowerCase() : spare
+    })
+    return substituted.replace(/[+*=~]/g, '')
+  }
+  return placement.replace(/[+*=~]/g, '')
 }
 
 /** The distinct upper-case piece letters present in a rendered board placement. */
-export function boardPieceLetters(fen: string): string[] {
-  const placement = boardPlacementForRender(fen)
+export function boardPieceLetters(fen: string, family?: string | null): string[] {
+  const placement = boardPlacementForRender(fen, family)
   const out = new Set<string>()
   for (const ch of placement) {
     if (/[A-Za-z]/.test(ch)) out.add(ch.toUpperCase())

@@ -7,11 +7,11 @@
  * position rendered with the shared {@link Board} (read-only: no legal moves,
  * a no-op move handler, `interactive={false}`).
  *
- * Grouping: the `family` field on VariantDto is currently always null (the
- * rules engine carries no taxonomy yet — awaiting mcr#611), so we group by a
- * DERIVABLE geometry proxy instead: hand/drop variants, the standard 8×8 board,
- * and large / irregular boards. Within each group cards are sorted
- * alphabetically. Once mcr exposes `family`, grouping can switch to it.
+ * Grouping: we group by a DERIVABLE geometry proxy — hand/drop variants, the
+ * standard 8×8 board, and large / irregular boards — sorting cards
+ * alphabetically within each group. (The `family` taxonomy from mcr#611 now
+ * drives the piece-set glyphs each preview renders, but grouping stays on the
+ * geometry proxy so board-shape buckets remain stable across families.)
  */
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -68,6 +68,7 @@ function VariantCard({ variant }: { variant: VariantDto }) {
             legalMoves={[]}
             onMove={noop}
             interactive={false}
+            family={variant.family}
           />
         ) : (
           <div className="variants__preview-empty">No preview</div>

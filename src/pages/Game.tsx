@@ -11,7 +11,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getGame, getGameMoves } from '../api/client'
+import { getGame, getGameMoves, getVariants } from '../api/client'
 import type { Color, MoveEntry } from '../api/types'
 import { Board } from '../components/Board'
 import { RbcBoard } from '../components/RbcBoard'
@@ -180,6 +180,10 @@ export default function Game() {
     enabled: Boolean(id),
   })
 
+  // Variant catalog — used only to map this game's `variant_id` to its piece-set
+  // `family`, so the board can render recognizable xiangqi / shogi glyphs.
+  const variantsQuery = useQuery({ queryKey: ['variants'], queryFn: getVariants })
+
   const {
     snapshot,
     lastUpdate,
@@ -223,6 +227,13 @@ export default function Game() {
   // Drive the RBC fog board when this is the `rbc` variant (or a view arrives in
   // its shape before the REST metadata resolves). The standard path is untouched.
   const isRbc = gameQuery.data?.variant_id === 'rbc' || (view === null && rbcView !== null)
+
+  // This game's piece-set family, resolved from the variant catalog.
+  const family = useMemo(() => {
+    const variantId = gameQuery.data?.variant_id
+    if (!variantId) return undefined
+    return variantsQuery.data?.variants.find((v) => v.id === variantId)?.family ?? undefined
+  }, [gameQuery.data, variantsQuery.data])
   const rbcInteractive = Boolean(rbcView) && !finished && yourTurn
   const rbcPhaseLabel =
     rbcView?.phase === 'sense' ? 'sense' : rbcView?.phase === 'move' ? 'move' : null
@@ -361,6 +372,7 @@ export default function Game() {
               onMove={onMove}
               lastMove={lastMove}
               interactive={interactive}
+              family={family}
             />
           ) : (
             <p>Connecting to game…</p>

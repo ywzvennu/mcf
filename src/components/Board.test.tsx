@@ -261,4 +261,32 @@ describe('Board — hand / drops', () => {
     // Black holds a pawn but it is White to move — the black pocket entry is disabled.
     expect(screen.getByTestId('pocket-black-P')).toBeDisabled()
   })
+
+  it('renders xiangqi discs (not letters) when family="xiangqi"', () => {
+    // mcr-dialect xiangqi starting position (9×10).
+    const XIANGQI_FEN = 'rjoukuojr/9/1c5c1/z1z1z1z1z/9/9/Z1Z1Z1Z1Z/1C5C1/9/RJOUKUOJR w - - 0 1'
+    render(
+      <Board
+        fen={XIANGQI_FEN}
+        orientation="white"
+        legalMoves={[]}
+        onMove={vi.fn()}
+        interactive={false}
+        family="xiangqi"
+      />,
+    )
+    // A red chariot piece carries the 俥 character, a black general 將.
+    const redChariot = document.querySelector('[data-piece="wR"]')
+    expect(redChariot?.textContent).toContain('俥')
+    const blackGeneral = document.querySelector('[data-piece="bK"]')
+    expect(blackGeneral?.textContent).toContain('將')
+  })
+
+  it('leaves the standard chess board on Staunton glyphs (no CJK)', () => {
+    const { container } = render(
+      <Board fen={START_FEN} orientation="white" legalMoves={[]} onMove={vi.fn()} />,
+    )
+    // No xiangqi/shogi characters leak into a standard board.
+    expect(container.textContent ?? '').not.toMatch(/[俥將飛玉]/)
+  })
 })

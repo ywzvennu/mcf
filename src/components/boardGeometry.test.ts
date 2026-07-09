@@ -160,6 +160,14 @@ describe('boardPlacementForRender', () => {
     ).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR')
     expect(boardPlacementForRender('Q~7/+P7 w - - 0 1')).toBe('Q7/P7')
   })
+
+  it('folds shogi promoted pieces onto their spare letters (case preserved)', () => {
+    // "+P" → tokin spare Z, "+r" → dragon spare d — so the board can key a
+    // distinct promoted glyph instead of falling back to the base letter.
+    expect(boardPlacementForRender('7k/+P8/8/+r8 w - - 0 1', 'shogi')).toBe('7k/Z8/8/d8')
+    // Without the shogi family the markers are simply stripped (base glyph).
+    expect(boardPlacementForRender('7k/+P8 w - - 0 1')).toBe('7k/P8')
+  })
 })
 
 describe('deriveBoardDimensions', () => {

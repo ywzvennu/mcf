@@ -82,6 +82,12 @@ export interface BoardProps {
    * Defaults to `true`.
    */
   interactive?: boolean
+  /**
+   * The variant's coarse piece-set family (`VariantDto.family`, e.g.
+   * `"xiangqi"`, `"shogi"`), used to pick recognizable glyphs.  When omitted the
+   * board falls back to Staunton + generic lettered tokens.
+   */
+  family?: string | null
 }
 
 // ── Promotion picker ──────────────────────────────────────────────────────────
@@ -267,6 +273,7 @@ export function Board({
   onMove,
   lastMove,
   interactive = true,
+  family,
 }: BoardProps) {
   // The square the user clicked first (click-to-move flow)
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null)
@@ -316,23 +323,25 @@ export function Board({
   // large-board fairy variants) render with the correct number of squares.
   const { rows, cols } = useMemo(() => deriveBoardDimensions(fen), [fen])
 
-  // Position handed to the renderer: pocket + promotion markers stripped.
-  const boardPosition = useMemo(() => boardPlacementForRender(fen), [fen])
+  // Position handed to the renderer: pocket stripped; promotion markers stripped
+  // (or, for shogi, folded onto a distinct promoted-piece letter — see family).
+  const boardPosition = useMemo(() => boardPlacementForRender(fen, family), [fen, family])
 
   // Hand contents and whose turn it is (both from the FEN).
   const showPockets = useMemo(() => hasHand(fen), [fen])
   const pocket = useMemo(() => parsePocket(fen), [fen])
   const sideToMove = useMemo(() => sideToMoveFromFen(fen), [fen])
 
-  // Piece renderers: Staunton for standard chess (undefined → library default),
-  // generic lettered glyphs for any non-standard variant piece so the board
-  // never crashes on an unknown letter.
+  // Piece renderers keyed by the variant family: Staunton for standard chess
+  // (undefined → library default), family glyphs for xiangqi / shogi, and a
+  // generic lettered token for any other non-standard piece so the board never
+  // crashes on an unknown letter.
   const pieces = useMemo(() => {
-    const letters = new Set(boardPieceLetters(fen))
+    const letters = new Set(boardPieceLetters(fen, family))
     for (const p of pocket.white) letters.add(p.role)
     for (const p of pocket.black) letters.add(p.role)
-    return buildPieceRenderers(letters)
-  }, [fen, pocket])
+    return buildPieceRenderers(letters, family)
+  }, [fen, pocket, family])
 
   // ── Square highlight styles ────────────────────────────────────────────────
 

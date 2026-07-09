@@ -29,6 +29,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 vi.mock('../api/client', () => ({
   getGame: vi.fn(),
   getGameMoves: vi.fn(),
+  getVariants: vi.fn(() => Promise.resolve({ variants: [] })),
 }))
 
 const authState = { session: { token: 'tok', userId: 'u1', address: '0xabc' } as unknown }
