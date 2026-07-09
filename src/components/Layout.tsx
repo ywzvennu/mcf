@@ -12,6 +12,7 @@ import './Layout.css'
 const NAV_LINKS = [
   { to: '/', label: 'Home', end: true },
   { to: '/lobby', label: 'Lobby', end: false },
+  { to: '/variants', label: 'Variants', end: false },
   { to: '/challenges', label: 'Challenges', end: false },
   { to: '/leaderboard', label: 'Leaderboard', end: false },
   { to: '/profile', label: 'Profile', end: false },

@@ -1,0 +1,156 @@
+.variants {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.variants__header h1 {
+  margin-bottom: 0.25rem;
+}
+
+.variants__intro {
+  color: var(--text);
+  margin: 0;
+}
+
+.variants__search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 22rem;
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+.variants__search-label {
+  font-size: 0.9rem;
+}
+
+.variants__search input {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.variants__search input:focus {
+  outline: none;
+  border-color: var(--accent-border);
+}
+
+.variants__count {
+  color: var(--text);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.variants__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.variants__group-title {
+  font-size: 1.05rem;
+  color: var(--text-h);
+  margin: 0;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.variants__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.variants__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.variants__preview {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+/* Constrain the shared Board so each mini preview stays card-sized. */
+.variants__preview [data-testid='board-container'] {
+  width: 100%;
+  max-width: 12rem;
+}
+
+.variants__preview-empty {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 12rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.variants__card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.variants__card-name {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-h);
+}
+
+.variants__card-id {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.variants__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.variants__badge {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
+.variants__badge--hand {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--text-h);
+}
+
+.variants__card-link {
+  font-size: 0.85rem;
+  color: var(--accent);
+  text-decoration: none;
+  margin-top: 0.1rem;
+}
+
+.variants__card-link:hover {
+  text-decoration: underline;
+}

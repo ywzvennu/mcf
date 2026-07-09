@@ -21,6 +21,7 @@ const Profile = lazy(() => import('./pages/Profile'))
 const Lobby = lazy(() => import('./pages/Lobby'))
 const Challenges = lazy(() => import('./pages/Challenges'))
 const Game = lazy(() => import('./pages/Game'))
+const Variants = lazy(() => import('./pages/Variants'))
 
 // --- Misc -------------------------------------------------------------------
 const NotFound = lazy(() => import('./pages/NotFound'))
@@ -43,6 +44,7 @@ export function AppRoutes() {
         <Route path="lobby" element={<Lobby />} />
         <Route path="challenges" element={<Challenges />} />
         <Route path="game/:id" element={<Game />} />
+        <Route path="variants" element={<Variants />} />
 
         {/* Fallback */}
         <Route path="*" element={<NotFound />} />

@@ -240,14 +240,44 @@ describe('Lobby page — create-seek form', () => {
     expect(screen.queryByTestId('create-seek-form')).not.toBeInTheDocument()
   })
 
-  it('renders the form with variant options when logged in', async () => {
+  it('renders the form with variant options in the combobox when logged in', async () => {
     mockLoggedIn()
 
     renderWithProviders(<Lobby />)
 
     await screen.findByTestId('create-seek-form')
+    // The combobox lists options once opened (focused).
+    fireEvent.focus(screen.getByTestId('seek-variant'))
     expect(screen.getByRole('option', { name: 'Standard' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Crazyhouse' })).toBeInTheDocument()
+  })
+
+  it('filters the variant combobox and selecting sets variant_id on submit', async () => {
+    mockLoggedIn()
+    mocked.createSeek.mockResolvedValue({ status: 'queued', seek_id: 'seek-new' })
+
+    renderWithProviders(<Lobby />)
+
+    await screen.findByTestId('create-seek-form')
+
+    const input = screen.getByTestId('seek-variant')
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'crazy' } })
+
+    // Standard is filtered out; only Crazyhouse remains.
+    expect(screen.queryByRole('option', { name: 'Standard' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('option', { name: 'Crazyhouse' }))
+
+    fireEvent.click(screen.getByTestId('seek-submit'))
+
+    await waitFor(() => {
+      expect(mocked.createSeek).toHaveBeenCalledWith({
+        variant_id: 'crazyhouse',
+        time_control: { type: 'real_time', initial_secs: 300, increment_secs: 0 },
+        rated: true,
+        color_preference: 'random',
+      })
+    })
   })
 
   it('submits createSeek with the correct body and navigates when paired', async () => {
